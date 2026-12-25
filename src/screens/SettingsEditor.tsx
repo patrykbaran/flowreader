@@ -27,6 +27,7 @@ export function TextPane({ value: s, onChange, ownFonts = true }: P) {
     </div>
     <Group>
       <SliderRow title="Interlinia" text={n(s.line)} value={s.line} {...range('line')} step={0.05} label="" onChange={(line) => onChange({ line })} />
+      <SliderRow title="Odstępy między akapitami" text={n(s.para)} value={s.para} {...range('para')} step={0.1} label="" onChange={(para) => onChange({ para })} />
       <SliderRow title="Marginesy" text={n(s.margin, 0)} value={s.margin} {...range('margin')} step={2} label="" onChange={(margin) => onChange({ margin })} />
       <Row title="Wyrównanie do obu stron"><Switch label="Wyrównanie do obu stron" on={s.align === 'justify'} onChange={(v) => onChange({ align: v ? 'justify' : 'left' })} /></Row>
     </Group>
@@ -34,7 +35,6 @@ export function TextPane({ value: s, onChange, ownFonts = true }: P) {
       {f.variable && <SliderRow title="Grubość" text={n(s.weight, 0)} value={s.weight} {...range('weight')} step={10} label="" onChange={(weight) => onChange({ weight })} />}
       <SliderRow title="Odstępy między literami" text={pct(s.letter)} value={s.letter} {...range('letter')} step={0.005} label="" onChange={(letter) => onChange({ letter })} />
       <SliderRow title="Odstępy między wyrazami" text={pct(s.word)} value={s.word} {...range('word')} step={0.02} label="" onChange={(word) => onChange({ word })} />
-      <SliderRow title="Odstępy między akapitami" text={n(s.para)} value={s.para} {...range('para')} step={0.1} label="" onChange={(para) => onChange({ para })} />
       <Row title="Dzielenie wyrazów"><Switch label="Dzielenie wyrazów" on={s.hyphens} onChange={(hyphens) => onChange({ hyphens })} /></Row>
     </Group>}
   </>

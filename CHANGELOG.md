@@ -1,5 +1,10 @@
 # Zmiany
 
+## 1.0.1 (2026-12-25)
+- Akapity oddziela delikatny odstęp zamiast wcięcia. Profile wbudowane dostają go przy aktualizacji, własne zostają bez zmian.
+- Suwak „Odstępy między akapitami” jest teraz obok interlinii. Od wartości 0,3 wcięcia znikają, przy zerze wracają.
+- Tempo autoscrolla uwzględnia odstępy między akapitami.
+
 ## 1.0.0 (2026-12-25)
 Pierwsza pełna wersja.
 

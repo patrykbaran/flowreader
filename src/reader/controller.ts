@@ -57,6 +57,7 @@ export class ReaderController {
   private flash: { s: number; o: number; end: number } | null = null
   private baseline = 0.05
   private sample = ''
+  private perParagraph = 0
   private dead = false
   private hold: { x: number; y: number; wpm: number; was: boolean; moved: '' | 'x' | 'y' } | null = null
   private cleanup: (() => void)[] = []
@@ -98,7 +99,9 @@ export class ReaderController {
     let pos: Position = at ?? { s: 0, o: 0 }
     if (!at && saved) pos = await healPosition(this.book, saved, async (s) => (await this.content.section(s)).text)
     const mid = this.book.sections.reduce((b, x, i, a) => (x.chars > a[b].chars ? i : b), 0)
-    this.sample = (await this.content.section(mid)).text.slice(200, 900)
+    const typical = await this.content.section(mid)
+    this.sample = typical.text.slice(200, 900)
+    this.perParagraph = typical.text.length / Math.max(1, typical.blocks.length)
     this.set({ annotations: ann.sort(compare), pos })
     this.style.replaceSync(this.book.css)
     await this.applySettings(null)
@@ -351,7 +354,7 @@ export class ReaderController {
     else if (s.font === 'literata') await document.fonts.load(`${s.weight} 16px "Literata Variable"`, 'aą').catch(() => {})
     if (this.dead) return
     const m = this.metrics()
-    this.baseline = fullDensity(s, Math.min(680, m.width - 2 * m.margin), this.sample)
+    this.baseline = fullDensity(s, Math.min(680, m.width - 2 * m.margin), this.sample, this.perParagraph)
     this.syncWake()
     if (!old) return
     if (this.view instanceof RsvpView) {
@@ -372,7 +375,7 @@ export class ReaderController {
     const playing = this.snap.playing
     if (v instanceof ScrollView) { if (playing) this.capture(); v.relayout(m, this.anchorFor(m)) } else if (v instanceof PagedView) v.relayout(m)
     else if (v instanceof RsvpView) v.settings(this.snap.settings)
-    this.baseline = fullDensity(this.snap.settings, Math.min(680, m.width - 2 * m.margin), this.sample)
+    this.baseline = fullDensity(this.snap.settings, Math.min(680, m.width - 2 * m.margin), this.sample, this.perParagraph)
     this.refreshPage()
   }
 

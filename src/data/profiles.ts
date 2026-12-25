@@ -3,7 +3,7 @@ import type { Profile, ReadingSettings } from '../core/types'
 
 export const base: ReadingSettings = {
   mode: 'classic', flow: 'paged',
-  font: 'newyork', size: 19, weight: 400, line: 1.55, letter: 0, word: 0, para: 0, margin: 26, align: 'justify', hyphens: true,
+  font: 'newyork', size: 19, weight: 400, line: 1.55, letter: 0, word: 0, para: 0.7, margin: 26, align: 'justify', hyphens: true,
   theme: 'auto', text: '#1c1c1e', bg: '#ffffff', accent: '#f2b705', dim: 0, header: true, footer: 'chapter',
   autoWpm: 200, autoAdaptive: false, focus: false, focusPos: 0.36, focusLines: 3, focusDim: 0.65,
   rsvpWpm: 300, rsvpWords: 1, rsvpSize: 40, orp: '#d64545', rsvpAdaptive: true, pauseComma: 0.6, pauseSentence: 1.4, pausePara: 2.2, context: true, guides: true,
@@ -18,7 +18,7 @@ export const defaults: Profile[] = [
   preset('focus', 'Focus', 4, { mode: 'auto', flow: 'scroll', autoWpm: 220, focus: true, focusLines: 3, focusDim: 0.75, align: 'left', size: 21, line: 1.7 }),
   preset('deepfocus', 'Deep Focus', 5, { mode: 'rsvp', theme: 'black', rsvpWpm: 280, context: false, guides: true, rsvpSize: 44, pauseSentence: 1.6 }),
   preset('speed', 'Speed', 6, { mode: 'rsvp', rsvpWpm: 480, rsvpWords: 1, pauseComma: 0.4, pauseSentence: 1, pausePara: 1.5, ramp: true, rampFrom: 0.7, rampSec: 90, font: 'sf', weight: 500 }),
-  preset('study', 'Study', 7, { flow: 'scroll', font: 'sf', size: 17, line: 1.6, para: 0.5, align: 'left', wake: 'always' }),
+  preset('study', 'Study', 7, { flow: 'scroll', font: 'sf', size: 17, line: 1.6, align: 'left', wake: 'always' }),
 ]
 
 const num = (lo: number, hi: number) => (v: unknown, d: number) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d)
@@ -55,9 +55,14 @@ export async function listProfiles(): Promise<Profile[]> {
 }
 export async function seedProfiles() {
   const d = await db()
-  if (await d.count('profiles')) return
-  const tx = d.transaction('profiles', 'readwrite')
-  defaults.forEach((p) => tx.store.put(p))
+  const tx = d.transaction(['profiles', 'kv'], 'readwrite')
+  const ps = tx.objectStore('profiles'), kv = tx.objectStore('kv')
+  if (!(await ps.count())) defaults.forEach((p) => ps.put(p))
+  else if (!(await kv.get('spaced'))) {
+    // 1.1 separates paragraphs with space. Built-in profiles still on the old default follow; own ones stay.
+    for (const p of await ps.getAll()) if (p.settings.para === 0 && defaults.some((x) => x.id === p.id)) ps.put({ ...p, settings: { ...p.settings, para: base.para } })
+  }
+  kv.put({ key: 'spaced', value: true })
   await tx.done
 }
 export async function saveProfile(p: Profile) { await (await db()).put('profiles', p); changed('profiles') }

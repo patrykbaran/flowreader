@@ -23,7 +23,7 @@ Biblioteka, import EPUB i TXT, trzy tryby, wspólna pozycja, profile, wyszukiwan
 Komputer testowy to Mac z procesorem Intel i9. Czasy na telefonie będą inne.
 
 ## Testy z 25 grudnia 2026
-- Jednostkowe: 39 z 39.
+- Jednostkowe: 40 z 40.
 - WebKit na macOS: 23 z 23, w tym pięć prawdziwych książek, praca offline przy wyłączonym serwerze, nagłe zamknięcie, złośliwy EPUB, bomba ZIP, DRM i odtworzenie kopii.
 - WebKit iOS w symulatorze iPhone'a 17 Pro: wszystkie sprawdzenia skryptu. Ręcznie: biblioteka, przesunięcie strony, paski, profile, arkusz wyglądu.
 

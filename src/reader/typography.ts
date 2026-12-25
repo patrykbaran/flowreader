@@ -37,7 +37,7 @@ export function applyTypography(el: HTMLElement, s: ReadingSettings) {
   const c = colors(s), f = fontOf(s.font)
   const vars: Record<string, string> = {
     '--r-font': f.css, '--r-size': s.size + 'px', '--r-weight': String(s.weight), '--r-line': String(s.line), '--r-letter': s.letter + 'em', '--r-word': s.word + 'em',
-    '--r-para': s.para + 'em', '--r-align': s.align === 'justify' ? 'justify' : 'start', '--r-hyphens': s.hyphens ? 'auto' : 'manual',
+    '--r-para': s.para + 'em', '--r-indent': s.para >= 0.3 ? '0' : '1', '--r-align': s.align === 'justify' ? 'justify' : 'start', '--r-hyphens': s.hyphens ? 'auto' : 'manual',
     '--bg': c.bg, '--fg': c.text, '--r-accent': s.accent, '--orp': s.orp, '--r-dim': String(s.dim),
   }
   for (const [k, v] of Object.entries(vars)) el.style.setProperty(k, v)
@@ -48,14 +48,16 @@ export function applyTypography(el: HTMLElement, s: ReadingSettings) {
 const canvas = () => document.createElement('canvas').getContext('2d')!
 let ctx: CanvasRenderingContext2D | null = null
 /** Characters per pixel of height for a page full of text; the reference for constant autoscroll speed. */
-export function fullDensity(s: ReadingSettings, width: number, sample: string) {
+export function fullDensity(s: ReadingSettings, width: number, sample: string, perParagraph = 0) {
   ctx ??= canvas()
   ctx.font = `${s.weight} ${s.size}px ${fontOf(s.font).css}`
   const t = sample.replace(/\s+/g, ' ').slice(0, 600) || 'zażółć gęślą jaźń '.repeat(20)
   const spaces = (t.match(/ /g)?.length ?? 0) * s.word * s.size
   const cw = (ctx.measureText(t).width + spaces) / t.length + s.letter * s.size
   // Real paragraphs end mid-line; 0.88 is the typical fill of a prose page.
-  return ((width / cw) * 0.88) / (s.size * s.line)
+  const line = (width / cw) * 0.88
+  const gap = perParagraph ? s.para / Math.max(1, perParagraph / line) : 0
+  return line / (s.size * (s.line + gap))
 }
 export const layoutKeys: (keyof ReadingSettings)[] = ['font', 'size', 'weight', 'line', 'letter', 'word', 'para', 'margin', 'align', 'hyphens', 'header', 'footer', 'flow', 'focus', 'focusPos']
 export { base }

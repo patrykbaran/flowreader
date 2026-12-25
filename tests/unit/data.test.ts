@@ -47,6 +47,15 @@ describe('profiles', () => {
     expect(s).toMatchObject({ size: 40, theme: base.theme, bg: base.bg, rsvpWpm: base.rsvpWpm, font: base.font, autoWpm: 300 })
     defaults.forEach((p) => expect(cleanSettings(p.settings)).toEqual(p.settings))
   })
+  it('gives old built-in profiles paragraph spacing once and leaves the rest alone', async () => {
+    const d = await db(), old = (id: string, para: number) => ({ id, name: id, order: 0, settings: { ...base, para, size: 23 } })
+    for (const p of [old('classic', 0), old('paper', 0.2), old('mine', 0)]) await d.put('profiles', p)
+    await seedProfiles()
+    const get = async () => Object.fromEntries((await listProfiles()).map((p) => [p.id, p.settings.para]))
+    expect(await get()).toEqual({ classic: base.para, paper: 0.2, mine: 0 }); expect((await listProfiles()).every((p) => p.settings.size === 23)).toBe(true)
+    await d.put('profiles', old('classic', 0)); await seedProfiles(); expect((await get()).classic).toBe(0)
+    await d.clear('profiles'); await d.clear('kv')
+  })
   it('creates, duplicates, orders, and keeps the last profile', async () => {
     await seedProfiles(); await seedProfiles(); expect((await listProfiles()).map((p) => p.name)).toEqual(['Classic', 'Paper', 'Night', 'Relax', 'Focus', 'Deep Focus', 'Speed', 'Study'])
     const p = await createProfile(' Mój ', { ...base, size: 30 }), c = await duplicateProfile((await listProfiles())[0])
