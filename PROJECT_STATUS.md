@@ -1,0 +1,53 @@
+# Stan projektu
+
+Aktualizacja: 25 grudnia 2026. Wersja 1.0, gotowa do testów na fizycznym iPhonie. **Nie była jeszcze wdrożona ani uruchomiona na telefonie.**
+
+## Gotowe
+Biblioteka, import EPUB i TXT, trzy tryby, wspólna pozycja, profile, wyszukiwanie, zakładki, zaznaczenia, notatki, przypisy, statystyki i cele, kopia zapasowa, tryb offline, aktualizacje.
+
+## Kryteria i wyniki
+| Kryterium | Cel | Wynik | Gdzie |
+| --- | --- | --- | --- |
+| Autoscroll: błąd kroku względem prędkości | p95 < 0,5 px | 0,000–0,001 px | WebKit, symulator iOS |
+| Autoscroll: największe odchylenie, także na granicy rozdziału | < 4 px | 1,49 px | symulator iOS |
+| Autoscroll: czas klatki p95 | ≤ 20 ms | 17–18 ms | WebKit, symulator iOS |
+| RSVP: tempo przy zadanych 600 | ±3% | 600 | WebKit, symulator iOS |
+| RSVP: ruch litery środkowej | < 0,7 px | 0,15–0,16 px | WebKit, symulator iOS |
+| Pozycja po zmianie pisma, marginesu, interlinii i motywu | ten sam znak | 6 z 6 | symulator iOS |
+| Pozycja po przejściu przez trzy tryby | ten sam znak | 0 znaków różnicy w 5 książkach | WebKit |
+| Tekst na ekranie zgodny z zapisanym | 0 różnic | 0 w 5 książkach | WebKit |
+| Otwarcie książki | < 500 ms | 117–218 ms | WebKit |
+| Zmiana wyglądu | < 300 ms | 80–231 ms | WebKit |
+| Import | < 10 s | 1,1–4,1 s („Wojna i pokój”: 556 845 słów) | WebKit |
+
+Komputer testowy to Mac z procesorem Intel i9. Czasy na telefonie będą inne.
+
+## Testy z 25 grudnia 2026
+- Jednostkowe: 39 z 39.
+- WebKit na macOS: 23 z 23, w tym pięć prawdziwych książek, praca offline przy wyłączonym serwerze, nagłe zamknięcie, złośliwy EPUB, bomba ZIP, DRM i odtworzenie kopii.
+- WebKit iOS w symulatorze iPhone'a 17 Pro: wszystkie sprawdzenia skryptu. Ręcznie: biblioteka, przesunięcie strony, paski, profile, arkusz wyglądu.
+
+## Niesprawdzone
+Symulator pokazuje `dist/` w testowej aplikacji z systemowym WebKitem, a nie w Safari, bo Safari w symulatorze nie łączy się na tym Macu z lokalnym adresem. Dlatego bez weryfikacji pozostają:
+- instalacja na ekranie początkowym, pasek statusu i praca offline na iOS,
+- Wake Lock, arkusz udostępniania, wybór pliku z aplikacji Pliki,
+- zaznaczanie tekstu palcem i menu iOS,
+- 120 Hz, pamięć, bateria i temperatura,
+- VoiceOver w praktyce (drzewo dostępności jest poprawnie opisane).
+
+Do tego służy [checklista](docs/IPHONE_CHECKLIST.md).
+
+## Problemy znalezione i usunięte
+| Problem | Przyczyna |
+| --- | --- |
+| Na iOS rozdział był jedną stroną, reszta tekstu niedostępna | iOS ignoruje `columns: 1` bez szerokości |
+| Pozycja przesuwała się po zmianie pisma | WebKit sam przewija po zmianie układu |
+| Powolny autoscroll stał w miejscu | `scrollTop` zaokrąglany do pikseli |
+| Dwukrotne odtworzenie kopii dublowało profile | brak porównania z istniejącymi |
+| Pusta pierwsza strona rozdziału | podział strony z CSS wydawcy |
+| Litery RSVP nachodziły na siebie | pozycjonowanie części słowa względem złego elementu |
+| Paski zasłaniały znaleziony fragment | nie chowały się po skoku z listy |
+| Kolor zaznaczeń nie działał | był wpisany na stałe w CSS |
+
+## Następny krok
+Wybrać adres HTTPS (README, „Wdrożenie”), zainstalować na telefonie i przejść checklistę.
