@@ -1,6 +1,6 @@
 # Stan projektu
 
-Aktualizacja: 25 grudnia 2026. Wersja 1.0, gotowa do testów na fizycznym iPhonie. **Nie była jeszcze wdrożona ani uruchomiona na telefonie.**
+Aktualizacja: 25 grudnia 2026. Wersja 1.0 jest opublikowana: https://patrykbaran.github.io/flowreader/. **Nie była jeszcze sprawdzona na fizycznym iPhonie.**
 
 ## Gotowe
 Biblioteka, import EPUB i TXT, trzy tryby, wspólna pozycja, profile, wyszukiwanie, zakładki, zaznaczenia, notatki, przypisy, statystyki i cele, kopia zapasowa, tryb offline, aktualizacje.
@@ -27,10 +27,13 @@ Komputer testowy to Mac z procesorem Intel i9. Czasy na telefonie będą inne.
 - WebKit na macOS: 23 z 23, w tym pięć prawdziwych książek, praca offline przy wyłączonym serwerze, nagłe zamknięcie, złośliwy EPUB, bomba ZIP, DRM i odtworzenie kopii.
 - WebKit iOS w symulatorze iPhone'a 17 Pro: wszystkie sprawdzenia skryptu. Ręcznie: biblioteka, przesunięcie strony, paski, profile, arkusz wyglądu.
 
+- Opublikowana wersja w WebKicie na macOS: import, otwarcie książki bez sieci, brak obcych połączeń (`tests/live.mjs`).
+- Opublikowana wersja w Safari na iOS (symulator): instalacja na ekranie głównym, ikona, pełny ekran, import EPUB z aplikacji Pliki, przesuwanie stron, powrót na tę samą stronę po zabiciu procesu.
+
 ## Niesprawdzone
-Symulator pokazuje `dist/` w testowej aplikacji z systemowym WebKitem, a nie w Safari, bo Safari w symulatorze nie łączy się na tym Macu z lokalnym adresem. Dlatego bez weryfikacji pozostają:
-- instalacja na ekranie początkowym, pasek statusu i praca offline na iOS,
-- Wake Lock, arkusz udostępniania, wybór pliku z aplikacji Pliki,
+Wymaga fizycznego telefonu albo osobnej próby na iOS:
+- praca offline na iOS (na macOS działa), restart telefonu, aktualizacja do nowej wersji,
+- Wake Lock i zapis kopii przez arkusz udostępniania,
 - zaznaczanie tekstu palcem i menu iOS,
 - 120 Hz, pamięć, bateria i temperatura,
 - VoiceOver w praktyce (drzewo dostępności jest poprawnie opisane).
@@ -50,4 +53,4 @@ Do tego służy [checklista](docs/IPHONE_CHECKLIST.md).
 | Kolor zaznaczeń nie działał | był wpisany na stałe w CSS |
 
 ## Następny krok
-Wybrać adres HTTPS (README, „Wdrożenie”), zainstalować na telefonie i przejść checklistę.
+Zainstalować aplikację na telefonie i przejść checklistę.

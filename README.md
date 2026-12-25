@@ -2,6 +2,8 @@
 
 Prywatny czytnik EPUB i TXT na iPhone'a. Trzy tryby (klasyczny, autoscroll, RSVP) dzielą jedną pozycję w książce. Wszystko działa offline, a książki nie opuszczają telefonu.
 
+**Aplikacja:** https://patrykbaran.github.io/flowreader/
+
 ## Uruchomienie na komputerze
 Wymagany Node 22 lub nowszy.
 
@@ -17,7 +19,7 @@ iOS wymaga **HTTPS**; bez niego nie działa tryb offline ani import. Zwykły adr
 
 | Sposób | Kiedy | Jak |
 | --- | --- | --- |
-| **GitHub Pages** | stały adres, automatyczne aktualizacje | Wyślij repozytorium na GitHub, w *Settings → Pages* wybierz *GitHub Actions*. Dalej robi to `.github/workflows/pages.yml` przy każdym pushu do `main`. |
+| **GitHub Pages** | stały adres, automatyczne aktualizacje | **Obecny sposób.** Każdy push do `main` uruchamia testy i publikuje nową wersję (`.github/workflows/pages.yml`). W nowym repozytorium trzeba raz wybrać *Settings → Pages → GitHub Actions*. |
 | **Netlify Drop** | najszybciej, bez Gita | `npm run build`, potem przeciągnij `dist/` na app.netlify.com/drop. Zaloguj się, żeby strona nie wygasła. |
 | **Tailscale** | wersje testowe prosto z Maca | `npm run build && npm run preview`, a w drugim oknie polecenie poniżej. Telefon musi być w tej samej sieci Tailscale, a HTTPS włączony w jej ustawieniach. |
 
@@ -31,7 +33,7 @@ W hostingu jest tylko kod aplikacji. Książki, postępy i profile zostają w te
 
 ### Instalacja
 1. Otwórz adres w **Safari**.
-2. Udostępnij → *Do ekranu początkowego*.
+2. *⋯ → Udostępnij → Pokaż więcej → Do ekranu głównego*, z włączonym *Otwórz jako aplikację www*.
 3. Uruchom z ikony i dopiero wtedy importuj książki: aplikacja z ikony ma osobne dane od karty w Safari.
 4. Przejdź [checklistę](docs/IPHONE_CHECKLIST.md).
 
@@ -54,6 +56,13 @@ npm run build && npm run e2e
 Testy na prawdziwych książkach używają plików z `tests/fixtures/books/` (poza repozytorium). Dodaj tam `lalka.epub` z wolnelektury.pl oraz `moby.epub`, `alice.epub`, `pride.epub` i `war.epub` z gutenberg.org.
 
 Na części Maców WebKit z Playwrighta nie łączy się z `localhost`, dlatego testy idą przez lokalny serwer `tests/proxy.mjs` pod adresem `https://flowreader.test`.
+
+### Opublikowana wersja
+Import, praca offline i brak obcych połączeń pod prawdziwym adresem:
+
+```bash
+node tests/live.mjs https://patrykbaran.github.io/flowreader/ tests/fixtures/books/alice.epub
+```
 
 ### Symulator iOS
 Mała aplikacja testowa z `scripts/ios-shell` pokazuje `dist/` w systemowym WebKicie iOS i uruchamia w nim testy pozycji, płynności i RSVP. Wymaga Xcode i włączonego symulatora.

@@ -3,7 +3,7 @@
 Symulator i testy automatyczne nie odtwarzają dotyku, odświeżania 120 Hz, blokady ekranu ani ograniczeń pamięci. Zapisz model telefonu, wersję iOS i datę. Przy błędzie zanotuj książkę, profil i ostatni gest.
 
 ## 1. Instalacja
-- [ ] Safari → *Do ekranu początkowego* dodaje właściwą ikonę i nazwę.
+- [ ] *⋯ → Udostępnij → Pokaż więcej → Do ekranu głównego* dodaje właściwą ikonę i nazwę.
 - [ ] Z ikony aplikacja otwiera się na pełnym ekranie, bez paska Safari.
 - [ ] Nic nie wchodzi pod Dynamic Island ani pasek gestów, także poziomo.
 - [ ] Pasek statusu jest czytelny w motywie jasnym, ciemnym, sepii i czarnym.
