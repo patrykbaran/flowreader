@@ -1,5 +1,9 @@
 # Zmiany
 
+## 1.0.4 (2026-12-26)
+- Próba lektora AI na osobnej stronie `lektor/`. Czytnik działa bez zmian i nadal nie łączy się z siecią.
+- Tryb offline czytnika nie przechwytuje już innych stron w tym samym folderze.
+
 ## 1.0.3 (2026-12-26)
 - Pasek statusu iOS ma kolor strony także w motywie ciemnym i przy własnych kolorach tła.
 

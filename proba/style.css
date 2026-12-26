@@ -1,0 +1,20 @@
+main { max-width: 680px; margin: 0 auto; padding: calc(var(--st) + 28px) max(20px, var(--sr)) 250px max(20px, var(--sl)) }
+h1 { font-size: 34px; font-weight: 700; letter-spacing: -.02em }
+h2 { font-size: 21px; font-weight: 650; margin-bottom: 10px }
+.pair { display: flex; gap: 10px; margin: 18px 0 }
+select { appearance: none; min-width: 0; height: 44px; padding: 0 14px; border: 0; border-radius: 12px; background: var(--fill); color: var(--fg); font: inherit; text-overflow: ellipsis }
+.pair select:first-child { flex: 1 }
+article { margin: 26px 0 40px; font: 19px/1.55 ui-serif, "New York", Georgia, serif }
+article p { margin-bottom: .7em }
+article span { border-radius: 4px; -webkit-box-decoration-break: clone; box-decoration-break: clone; transition: background .18s }
+article .on { background: var(--fill2) }
+pre { margin: 0; font: 15px/1.5 -apple-system, system-ui, sans-serif; white-space: pre-wrap; font-variant-numeric: tabular-nums; user-select: text; -webkit-user-select: text }
+.link { min-height: 44px; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--fg3) }
+.pair .link + .link { margin-left: auto }
+.legal { font-size: 13px; color: var(--fg2) }
+footer { position: fixed; inset: auto 0 0; padding: 12px max(20px, var(--sr)) calc(var(--sb) + 14px) max(20px, var(--sl)); background: var(--bg); border-top: 1px solid var(--line) }
+.note { min-height: 20px; margin-bottom: 10px; font-size: 14px; color: var(--fg2); text-align: center; font-variant-numeric: tabular-nums; overflow-wrap: anywhere }
+.track { height: 3px; margin-bottom: 10px; border-radius: 2px; background: var(--fill2); overflow: hidden }
+.track i { display: block; height: 100%; background: var(--fg); transform-origin: 0 50%; transform: scaleX(0) }
+.go { width: 100%; height: 50px; border-radius: 14px; background: var(--fg); color: var(--bg); font-weight: 600; text-align: center }
+[hidden] { display: none !important }

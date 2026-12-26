@@ -134,3 +134,10 @@ test('page background follows the book theme, custom colors included', async ({ 
     await expect.poll(() => page.evaluate(() => [document.documentElement, document.body, document.querySelector('.reader')!].map((e) => getComputedStyle(e).backgroundColor))).toEqual([rgb, rgb, rgb])
   }
 })
+
+test('the voice trial opens next to the installed reader, which stays offline-ready', async ({ page, context }) => {
+  await page.goto('/'); await page.evaluate(() => navigator.serviceWorker.ready); await page.reload()
+  await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true)
+  await page.goto('/lektor/'); await expect(page.getByRole('heading', { name: 'Lektor, próba' })).toBeVisible()
+  await context.setOffline(true); await page.goto('/'); await expect(page.getByRole('heading', { name: 'Biblioteka' })).toBeVisible()
+})
