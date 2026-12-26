@@ -1,7 +1,7 @@
 {
   "name": "flowreader",
   "private": true,
-  "version": "1.0.6",
+  "version": "1.0.7",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -25,13 +25,9 @@
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.4.0",
-    "@webgpu/types": "^0.1.74",
     "fake-indexeddb": "^6.2.9",
     "jsdom": "^31.3.0",
-    "runntime": "^0.5.0",
-    "typegpu": "^0.12.12",
     "typescript": "^7.1.2",
-    "verbalis": "^0.2.2",
     "vite": "^8.4.6",
     "vitest": "^5.1.2"
   }

@@ -1,176 +1,138 @@
-import type { Voice } from 'runntime/zoo'
+import { speak, SpeechError, type Voice } from './cloud.ts'
 import type { Piece } from './plan.ts'
 import { RATE, wav } from './wav.ts'
-import type { FromWorker, ToWorker } from './worker.ts'
 
-/** Seconds of speech prepared ahead. iOS may stop the GPU while the screen is locked, so playback has to live off this. */
-const AHEAD = 600
-/** Seconds needed before sound starts when generation is barely faster than speech; a fast phone starts at once. */
-const CUSHION = 12
-/** With this much speech ready, work slows down to a pace only slightly above listening: short rests keep the phone cooler than one long burst. */
-const COMFORT = 120
-const GROWTH = 1.15
-export type Phase = 'idle' | 'loading' | 'ready' | 'failed'
+/** Seconds of speech fetched ahead: enough for a tunnel or a lift, little enough not to waste characters on text nobody hears. */
+const AHEAD = 300
+const PARALLEL = 3
 export interface Lock { away: number; played: number; made: number; ahead: number }
-export interface Work { t: number; ms: number; seconds: number }
-export interface Stats { listened: number; work: Work[]; load: number; first: number; speeds: number[]; stalls: number; lost: number; slowest: number; locks: Lock[]; net: number; f16: boolean; gpu: string; errors: string[] }
+export interface Stats { listened: number; first: number; waits: number[]; bytes: number; stalls: number; locks: Lock[]; pauses: string[]; errors: string[] }
 
-/** Generates speech in a worker, sentence by sentence, and plays it through one media element, which iOS keeps alive on the lock screen. */
+/** Fetches speech sentence by sentence and plays it through one media element, which iOS keeps alive on the lock screen. */
 export class Player {
-  readonly audio = new Audio()
-  phase: Phase = 'idle'
-  progress = 0
-  failure = ''
+  readonly audio = document.createElement('audio')
+  key = ''
   playing = false
   waiting = false
+  /** Why nothing can be played until the user acts; empty when all is well. */
+  failure = ''
+  /** The last attempt failed and another one is planned. */
+  retrying = false
   current = 0
-  steps = 4
-  stats: Stats = { listened: 0, work: [], load: 0, first: 0, speeds: [], stalls: 0, lost: 0, slowest: 0, locks: [], net: 0, f16: false, gpu: '', errors: [] }
-  private worker: Worker | null = null
+  stats: Stats = { listened: 0, first: 0, waits: [], bytes: 0, stalls: 0, locks: [], pauses: [], errors: [] }
   private pieces: Piece[] = []
   private voice!: Voice
-  /** Changes with every new text or voice, so late clips of the previous one are dropped. */
-  private key = 0
   private clips = new Map<number, Int16Array>()
   private bad = new Set<number>()
-  private busy = -1
+  private busy = new Map<number, AbortController>()
   private line: { i: number; from: number; to: number }[] = []
   private url = ''
   private asked = 0
   private heard = 0
-  private away: { t: number; heard: number; made: number; ahead: number } | null = null
   private made = 0
-  /** Losses of the graphics card in a row, on a visible page, without a single finished sentence. */
-  private misses = 0
-  private restUntil = 0
-  private wake = 0
   private ticked = 0
+  private tries = 0
+  private timer = 0
+  private away: { t: number; heard: number; made: number; ahead: number } | null = null
 
   constructor(private changed: () => void) {
     const a = this.audio
-    a.preload = 'auto'; a.setAttribute('playsinline', '')
+    a.preload = 'auto'; a.setAttribute('playsinline', ''); document.body.append(a)
     a.addEventListener('ended', () => { if (this.line.length) { this.heard += a.duration || 0; this.next(this.line.at(-1)!.i + 1) } })
     a.addEventListener('timeupdate', () => { this.tick(); this.follow() })
     // Pausing from the lock screen or by another app arrives here without a tap on the page.
-    a.addEventListener('pause', () => { if (!a.ended && this.playing && !this.waiting && this.line.length) { this.playing = false; this.changed() } })
-    a.addEventListener('play', () => { if (this.line.length && !this.playing) { this.playing = true; this.changed() } })
+    a.addEventListener('pause', () => {
+      if (a.ended || !this.playing || this.waiting || !this.line.length) return
+      this.playing = false; this.stats.pauses.push(document.hidden ? 'przy zablokowanym ekranie' : 'przy odblokowanym ekranie'); this.changed()
+    })
+    a.addEventListener('play', () => { if (this.line.length && !this.playing) { this.playing = true; this.feed(); this.changed() } })
     document.addEventListener('visibilitychange', () => this.visibility())
+    addEventListener('online', () => { if (this.retrying) this.again() })
     const ms = navigator.mediaSession
     ms?.setActionHandler('play', () => this.play()); ms?.setActionHandler('pause', () => this.pause())
     ms?.setActionHandler('nexttrack', () => this.jump(1)); ms?.setActionHandler('previoustrack', () => this.jump(-1))
   }
 
-  get length() { return this.pieces.length }
-  /** Seconds of finished speech after the point being heard. */
+  private seconds(i: number) { return (this.clips.get(i)?.length ?? 0) / RATE }
+  /** Seconds of ready speech after the point being heard. */
   get ahead() {
     let s = 0
-    for (let i = this.current + 1; i < this.pieces.length; i++) { const c = this.clips.get(i); if (!c) { if (this.bad.has(i)) continue; break } s += c.length / RATE + this.pieces[i].pause }
+    for (let i = this.current + 1; i < this.pieces.length; i++) { if (this.bad.has(i)) continue; if (!this.clips.has(i)) break; s += this.seconds(i) + this.pieces[i].pause }
     return s
   }
-  /** Whether playing from the current piece will not run dry right away. */
-  private get enough() {
-    const c = this.clips.get(this.current)
-    if (!c) return false
-    const recent = this.stats.speeds.slice(-4), speed = recent.length ? Math.min(...recent) : 0
-    let end = this.current + 1
-    while (end < this.pieces.length && (this.clips.has(end) || this.bad.has(end))) end++
-    return speed > 2.5 || end === this.pieces.length || c.length / RATE + this.ahead >= CUSHION
-  }
   private get total() { return this.heard + (this.line.length ? this.audio.currentTime : 0) }
+  private settled(i: number) { return i >= this.pieces.length || this.clips.has(i) || this.bad.has(i) }
 
-  load() {
-    if (this.phase === 'loading') return
-    this.worker?.terminate()
-    this.phase = 'loading'; this.progress = 0; this.failure = ''; this.busy = -1
-    const w = this.worker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' })
-    w.onmessage = ({ data }: MessageEvent<FromWorker>) => this.receive(data)
-    w.onerror = (e) => { this.phase = 'failed'; this.failure = e.message || 'Nie udało się uruchomić lektora'; this.changed() }
-    this.send({ type: 'load' }); this.changed()
-  }
-  forget() { this.pause(); this.send({ type: 'forget' }) }
-  private send(m: ToWorker) { this.worker?.postMessage(m) }
-
-  private receive(m: FromWorker) {
-    const s = this.stats
-    if (m.type === 'progress') this.progress = m.total ? m.done / m.total : 0
-    else if (m.type === 'net') s.net = m.bytes
-    else if (m.type === 'ready') { this.phase = 'ready'; s.load = m.ms / 1000; s.f16 = m.f16; s.gpu = m.gpu; this.feed() }
-    else if (m.type === 'clip') {
-      this.busy = -1
-      if (m.key === this.key) {
-        const seconds = m.pcm.length / RATE, speed = seconds / (m.ms / 1000)
-        this.clips.set(m.id, m.pcm); this.made++; this.misses = 0
-        s.work.push({ t: s.listened, ms: m.ms, seconds })
-        this.restUntil = performance.now() + Math.min(20000, seconds * 1000 / GROWTH / this.audio.playbackRate - m.ms)
-        s.speeds.push(speed); s.slowest = s.slowest ? Math.min(s.slowest, speed) : speed
-        if (this.waiting && this.enough) this.next(this.current)
-      }
-      this.feed()
-    } else if (m.type === 'error') {
-      if (s.errors.length < 8) s.errors.push(m.message.slice(0, 160))
-      if (m.at === 'load') { this.phase = 'failed'; this.failure = m.message }
-      else { this.busy = -1; if (m.key === this.key) this.bad.add(m.id!); if (this.waiting) this.next(this.current); this.feed() }
-    } else if (m.type === 'lost') {
-      s.lost++; this.phase = 'idle'; this.busy = -1
-      if (!document.hidden && ++this.misses >= 3) { this.pause(); this.misses = 0; this.phase = 'failed'; this.failure = 'Karta graficzna nie nadąża z tworzeniem głosu.' }
-      else if (!document.hidden) this.load()
-    }
-    else if (m.type === 'forgotten') { this.worker?.terminate(); this.worker = null; this.phase = 'idle'; this.progress = 0 }
-    this.changed()
-  }
-
-  /** Requests the next missing piece, the one closest to the listener first. */
+  /** Requests the missing pieces closest to the listener first, and only while listening. */
   private feed() {
-    if (this.phase !== 'ready' || this.busy >= 0 || !this.pieces.length || this.ahead > AHEAD) return
-    if (this.ahead >= COMFORT) {
-      if (!this.playing) return
-      const rest = this.restUntil - performance.now()
-      if (rest > 0) { clearTimeout(this.wake); this.wake = window.setTimeout(() => this.feed(), rest); return }
-    }
-    for (let i = this.current; i < this.pieces.length; i++) if (!this.clips.has(i) && !this.bad.has(i)) {
-      this.busy = i
-      return this.send({ type: 'speak', id: i, key: this.key, text: this.pieces[i].text, voice: this.voice, steps: this.steps })
+    if (!this.playing || this.failure || this.retrying || !this.key) return
+    let s = 0
+    for (let i = this.current; i < this.pieces.length && this.busy.size < PARALLEL && s < AHEAD; i++) {
+      if (this.clips.has(i)) s += this.seconds(i) + this.pieces[i].pause
+      else if (!this.bad.has(i)) { s += this.pieces[i].text.length / 16; if (!this.busy.has(i)) void this.fetch(i) }
     }
   }
-
-  open(pieces: Piece[], voice: Voice, title: string, author: string) {
-    this.stop()
-    this.key++; this.pieces = pieces; this.voice = voice; this.clips.clear(); this.bad.clear(); this.current = 0
-    if ('mediaSession' in navigator) navigator.mediaSession.metadata = new MediaMetadata({ title, artist: author, artwork: [{ src: '../icon-512.png', sizes: '512x512', type: 'image/png' }] })
+  private async fetch(i: number) {
+    const stop = new AbortController(), t = performance.now(), s = this.stats
+    this.busy.set(i, stop)
+    try {
+      const { pcm, bytes } = await speak(this.pieces[i].text.trim(), this.voice, this.key, stop.signal)
+      if (stop.signal.aborted) return
+      this.busy.delete(i); this.clips.set(i, pcm); this.made++; this.tries = 0; s.bytes += bytes; s.waits.push(performance.now() - t)
+    } catch (e) {
+      if (stop.signal.aborted) return
+      this.busy.delete(i)
+      const kind = e instanceof SpeechError ? e.kind : 'bad', message = e instanceof Error ? e.message : String(e)
+      if (s.errors.at(-1) !== message && s.errors.length < 8) s.errors.push(message)
+      if (kind === 'fatal') { this.cancel(); this.failure = message; if (this.waiting || this.audio.paused) this.pause() }
+      else if (kind === 'later') { if (!this.retrying) { this.retrying = true; this.timer = window.setTimeout(() => this.again(), Math.min(30, 2 ** this.tries++) * 1000) } }
+      else this.bad.add(i)
+    }
+    if (this.waiting && this.settled(this.current) && this.settled(this.current + 1)) this.next(this.current)
     this.feed(); this.changed()
   }
+  private again() { clearTimeout(this.timer); this.retrying = false; this.feed(); this.changed() }
+  private cancel() { for (const c of this.busy.values()) c.abort(); this.busy.clear(); clearTimeout(this.timer); this.retrying = false; this.tries = 0 }
 
-  /** Fewer passes mean less work for the phone. Speech made so far is dropped, so the difference is heard at once. */
-  passes(steps: number) {
+  open(pieces: Piece[], voice: Voice, title: string, author: string) {
+    this.stop(); this.cancel()
+    this.pieces = pieces; this.voice = voice; this.clips.clear(); this.bad.clear(); this.current = 0; this.failure = ''
+    if ('mediaSession' in navigator) navigator.mediaSession.metadata = new MediaMetadata({ title, artist: author, artwork: [{ src: '../icon-512.png', sizes: '512x512', type: 'image/png' }] })
+    this.changed()
+  }
+  /** Another voice from the same sentence on, so voices can be compared. */
+  speaker(voice: Voice) {
     const { playing, current } = this
-    this.stop(); this.key++; this.steps = steps; this.clips.clear(); this.bad.clear(); this.stats.work = []; this.stats.speeds = []; this.stats.slowest = 0
-    this.current = current
-    if (playing) this.seek(current); else this.feed()
+    this.stop(); this.cancel(); this.voice = voice; this.clips.clear(); this.bad.clear(); this.current = current; this.failure = ''
+    if (playing) this.play()
     this.changed()
   }
 
   play() {
+    if (!this.key) return
     const session = (navigator as { audioSession?: { type: string } }).audioSession
     if (session) session.type = 'playback'
-    this.playing = true
+    this.playing = true; this.failure = ''; if (this.retrying) this.again()
     if (this.line.length && !this.audio.ended) void this.audio.play().catch(() => {})
     else {
       // A silent clip started inside the tap lets later clips start on their own.
-      if (!this.enough) { this.audio.src = this.link(wav([{ pcm: new Int16Array(240), pause: 0.05 }])); void this.audio.play().catch(() => {}) }
+      if (!this.clips.has(this.current)) { this.audio.src = this.link(wav([{ pcm: new Int16Array(240), pause: 0.05 }])); void this.audio.play().catch(() => {}) }
       this.asked = performance.now(); this.next(this.current)
     }
-    this.changed()
+    this.feed(); this.changed()
   }
   pause() { this.playing = false; this.waiting = false; this.audio.pause(); this.changed() }
   toggle() { if (this.playing) this.pause(); else this.play() }
-  stop() { this.pause(); if (this.line.length) this.heard += this.audio.currentTime; this.line = [] }
+  private stop() { this.pause(); if (this.line.length) this.heard += this.audio.currentTime; this.line = [] }
 
-  /** Continues from piece i, whether or not it has been generated yet. */
+  /** Continues from piece i, whether or not it is ready. */
   seek(i: number) {
     i = Math.max(0, Math.min(this.pieces.length - 1, i))
     const at = this.line.find((x) => x.i === i)
-    if (at) { this.audio.currentTime = at.from + 0.01; this.current = i; if (!this.playing) this.play(); return this.changed() }
-    this.stop(); this.current = i; this.play(); this.feed()
+    if (at) { this.audio.currentTime = at.from + 0.01; this.current = i; if (!this.playing) this.play(); this.feed(); return this.changed() }
+    this.stop()
+    for (const [k, c] of this.busy) if (k < i || k > i + 40) { c.abort(); this.busy.delete(k) }
+    this.current = i; this.play()
   }
   private jump(by: number) {
     const p = this.pieces[this.current]?.para ?? 0, first = this.pieces.findIndex((x) => x.para === p)
@@ -187,7 +149,8 @@ export class Player {
     if (i >= this.pieces.length) { this.line = []; this.current = 0; this.playing = false; this.waiting = false; return this.changed() }
     this.current = i; this.line = []
     if (!this.playing) return
-    if (!this.enough) {
+    if (!this.clips.has(i)) {
+      if (this.failure) { this.playing = false; this.waiting = false; return this.changed() }
       if (!this.waiting && !this.asked) this.stats.stalls++
       this.waiting = true; this.feed(); return this.changed()
     }
@@ -201,7 +164,7 @@ export class Player {
     }
     this.waiting = false
     this.audio.src = this.link(wav(parts))
-    void this.audio.play().then(() => { if (this.asked) { this.stats.first ||= (performance.now() - this.asked) / 1000; this.asked = 0; this.changed() } }).catch((e) => { if (e?.name === 'NotAllowedError') { this.playing = false; this.changed() } })
+    void this.audio.play().then(() => { if (this.asked) { this.stats.first ||= (performance.now() - this.asked) / 1000; this.asked = 0; this.changed() } }).catch((e) => { if (e?.name === 'NotAllowedError') { this.playing = false; this.stats.pauses.push('odmowa odtwarzania'); this.changed() } })
     this.feed(); this.changed()
   }
   /** Counts real listening time, without pauses and jumps. */
@@ -224,7 +187,6 @@ export class Player {
     const a = this.away
     this.away = null
     if (a && Date.now() - a.t > 5000) this.stats.locks.push({ away: (Date.now() - a.t) / 1000, played: (this.total - a.heard) / this.audio.playbackRate, made: this.made - a.made, ahead: a.ahead })
-    if (this.phase === 'idle' && this.stats.lost) this.load()
     this.feed(); this.changed()
   }
 }

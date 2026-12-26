@@ -17,7 +17,7 @@
 - Skróty klawiatury na iPadzie.
 
 ## Na przyszłość, celowo niezaczęte
-- Czytanie na głos: trwa próba w `proba/` (Reverb-TTS, licencja CC BY-NC 4.0). Do aplikacji trafi tylko wtedy, gdy na iPhonie wypadnie bardzo dobrze.
+- Czytanie na głos: trwa próba w `proba/` (Google Chirp 3 HD, klucz użytkownika; głos tworzony w telefonie odrzucony, powody w PROJECT_STATUS.md). Do aplikacji trafi tylko wtedy, gdy na iPhonie wypadnie bardzo dobrze.
 - Streszczenia AI, słownik, tłumaczenia, trening szybkości.
 - Punkt zaczepienia jest wspólny: tekst sekcji i pozycja `{s, o}`. Żadna z tych funkcji nie wymaga zmiany modelu danych.
 - Synchronizacja między urządzeniami wymagałaby zewnętrznego miejsca na pliki; dziś zastępuje ją kopia zapasowa.

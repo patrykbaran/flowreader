@@ -1,5 +1,10 @@
 # Zmiany
 
+## 1.0.7 (2026-12-26)
+- Próba lektora: mowę tworzy Google (Chirp 3 HD), telefon tylko ją odtwarza. Polski, angielski amerykański i brytyjski, domyślnie głos Algieba.
+- Próba lektora: klucz Google zostaje w telefonie, a licznik zatrzymuje lektora na 900 tys. znaków w miesiącu, przed końcem darmowego miliona.
+- Usunięty głos tworzony w telefonie. Strona sama kasuje jego pobrane pliki.
+
 ## 1.0.6 (2026-12-26)
 - Próba lektora: tryb oszczędny (4 przebiegi zamiast 8), domyślny. Tryb dokładny zostaje do wyboru.
 - Próba lektora: po zebraniu 2 minut zapasu telefon tworzy mowę z przerwami, żeby mniej się grzać. Na pauzie nie pracuje.

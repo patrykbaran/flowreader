@@ -1,1 +1,1 @@
-{ "extends": "../tsconfig.json", "compilerOptions": { "types": ["vite/client", "node", "@webgpu/types"] }, "include": ["."] }
+{ "extends": "../tsconfig.json", "compilerOptions": { "types": ["vite/client", "node"] }, "include": ["."] }

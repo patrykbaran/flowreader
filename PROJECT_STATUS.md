@@ -23,8 +23,8 @@ Biblioteka, import EPUB i TXT, trzy tryby, wspólna pozycja, profile, wyszukiwan
 Komputer testowy to Mac z procesorem Intel i9. Czasy na telefonie będą inne.
 
 ## Testy z 25 grudnia 2026
-- Jednostkowe: 43 z 43 (stan z 26 grudnia, wersja 1.0.6).
-- WebKit na macOS: 31 z 31, w tym pięć prawdziwych książek, praca offline przy wyłączonym serwerze, nagłe zamknięcie, złośliwy EPUB, bomba ZIP, DRM i odtworzenie kopii.
+- Jednostkowe: 46 z 46 (stan z 26 grudnia, wersja 1.0.7).
+- WebKit na macOS: 32 z 32, w tym pięć prawdziwych książek, praca offline przy wyłączonym serwerze, nagłe zamknięcie, złośliwy EPUB, bomba ZIP, DRM i odtworzenie kopii.
 - WebKit iOS w symulatorze iPhone'a 17 Pro: wszystkie sprawdzenia skryptu. Ręcznie: biblioteka, przesunięcie strony, paski, profile, arkusz wyglądu.
 
 - Opublikowana wersja w WebKicie na macOS: import, otwarcie książki bez sieci, brak obcych połączeń (`tests/live.mjs`).
@@ -40,6 +40,14 @@ Komputer testowy to Mac z procesorem Intel i9. Czasy na telefonie będą inne.
 - iPhone użytkownika (Safari, 12 fragmentów): mediana 0,9× odsłuchu, uruchomienie 13,3 s, 1 przerwa. W dłuższym odsłuchu zapas utrzymywał się w okolicach minuty, ale po 2–3 minutach telefon wyraźnie się nagrzewał. Zablokowany ekran i bateria niezmierzone.
 - Koszt (Radeon, fragment ok. 15 s): wczytanie próbki głosu 1,5 s, każdy z 8 przebiegów 0,86 s, dwie poprawki po 0,9 s, dekoder 0,1 s. Przy 8, 4 i 3 przebiegach wychodzi 0,98×, 1,55× i 1,82×. Dłuższe fragmenty nie przyspieszają, a ok. 370 znaków naraz gubiło słowa także przy 8 przebiegach, więc limit 260 znaków zostaje. Próbka: 83 słowa, polski głos męski.
 - 4 przebiegi kontra 8 (Whisper small): polski męski, 19 fragmentów, 279 słów, 28 i 31 różnic, głównie pisownia; angielski kobiecy przy 4 przebiegach 201 słów, 0 różnic. Decyzja użytkownika: lektor ma działać na telefonie, bez Maca. Warunek wbudowania: telefon nie przegrzewa się po 20–30 minutach.
+- Druga próba na iPhonie (tryb oszczędny, 20 min, 288 fragmentów): bateria 47% → 32%, telefon mocno się nagrzał, szybkość spadała 1,38× → 1,33× → 1,32× → 1,22×, układ graficzny pracował 84–100% czasu. Po zablokowaniu ekranu dźwięk stawał od razu (5 z 5 razy) mimo zapasu do 10 min. Warunek niespełniony.
+- Zniekształcone dźwięki z nagrania użytkownika („przy dalszym trzy nie znane mu damy”) odtworzone na Macu: tak samo brzmi 4 przebiegi z ziarnem 0, a 8 przebiegów i 4 z ziarnem 1 są czyste. Przyczyną jest tryb oszczędny, nie temperatura. Whisper wykrywa ten błąd, więc może wskazywać zdania do powtórzenia.
+- Zablokowany ekran w symulatorze iOS ze sztucznym głosem, bez WebGPU: odtwarzanie idzie dalej, także przy zmianie pliku. Przyczyna ciszy na telefonie nieustalona, zależy od prawdziwego urządzenia albo pracującego WebGPU.
+
+## Próba lektora z chmury (`proba/`, 26 grudnia)
+- Decyzja użytkownika: głos Google, Algieba, polski i angielski (USA, Wielka Brytania). Mowa powstaje tylko dla słuchanego fragmentu, zapas 5 minut, na pauzie bez zapytań.
+- Sprawdzone: zapytanie ze strony dociera do Google, a błędny klucz daje zrozumiały komunikat. W symulatorze iOS z podstawionym dźwiękiem Opus odtwarzanie, zmiana pliku i pobieranie działają przy zablokowanym ekranie.
+- Niesprawdzone, bo wymaga klucza użytkownika: prawdziwy dźwięk z Google, czas odpowiedzi, zablokowany ekran i bateria na iPhonie.
 
 ## Niesprawdzone
 Wymaga fizycznego telefonu albo osobnej próby na iOS:

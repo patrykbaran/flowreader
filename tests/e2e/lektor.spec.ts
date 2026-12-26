@@ -1,61 +1,76 @@
+import type { Page } from '@playwright/test'
 import { expect, test } from './helpers'
 
-declare global { interface Window { player: any; steps?: number } }
+declare global { interface Window { player: any; sent: { url: string; key: string; body: any; at: number }[]; mode: string; hold: number } }
 
-// The model needs a real GPU and a 215 MB download, so a stand-in worker answers with short tones at a chosen speed.
-const stub = (ms: number, losses = 0) => `
-  if (!('gpu' in navigator)) Object.defineProperty(navigator, 'gpu', { value: {}, configurable: true });
-  let losses = ${losses};
-  window.Worker = class {
-    postMessage(m) {
-      const say = (d, t) => setTimeout(() => this.onmessage && this.onmessage({ data: d }), t);
-      if (m.type === 'load') { say({ type: 'progress', done: 1, total: 2 }, 10); say({ type: 'ready', ms: 900, f16: true, gpu: 'stub' }, 60) }
-      if (m.type === 'speak') window.steps = m.steps;
-      if (m.type === 'speak' && losses-- > 0) return say({ type: 'lost', reason: 'stub' }, 15);
-      if (m.type === 'speak') { const pcm = new Int16Array(24000).map((_, i) => 60 * Math.sin(i / 9)); say({ type: 'clip', id: m.id, key: m.key, pcm, ms: ${ms} }, 15) }
-      if (m.type === 'forget') say({ type: 'forgotten' }, 10)
+// Google is never called from tests: a stand-in answers with a one-second tone.
+async function google(page: Page, key: string | null = 'test-key') {
+  await page.addInitScript((k) => {
+    if (k && !sessionStorage.getItem('seeded')) { localStorage.setItem('lektor-klucz', k); sessionStorage.setItem('seeded', '1') }
+    const pcm = new Int16Array(24000).map((_, i) => 3000 * Math.sin(i / 9)), h = new DataView(new ArrayBuffer(44)), tag = (o: number, s: string) => [...s].forEach((c, i) => h.setUint8(o + i, c.charCodeAt(0)))
+    tag(0, 'RIFF'); h.setUint32(4, 36 + pcm.byteLength, true); tag(8, 'WAVEfmt '); h.setUint32(16, 16, true); h.setUint16(20, 1, true); h.setUint16(22, 1, true)
+    h.setUint32(24, 24000, true); h.setUint32(28, 48000, true); h.setUint16(32, 2, true); h.setUint16(34, 16, true); tag(36, 'data'); h.setUint32(40, pcm.byteLength, true)
+    let bin = ''; for (const b of [...new Uint8Array(h.buffer), ...new Uint8Array(pcm.buffer)]) bin += String.fromCharCode(b)
+    const audioContent = btoa(bin)
+    window.sent = []; window.mode = 'ok'; window.hold = 30
+    window.fetch = async (url, init) => {
+      window.sent.push({ url: String(url), key: new Headers(init!.headers).get('x-goog-api-key')!, body: JSON.parse(init!.body as string), at: Date.now() })
+      await new Promise((r) => setTimeout(r, window.hold)); init!.signal?.throwIfAborted()
+      if (window.mode === 'offline') throw new TypeError('Load failed')
+      if (window.mode === 'badkey') return Response.json({ error: { message: 'API key not valid.', details: [{ reason: 'API_KEY_INVALID' }] } }, { status: 400 })
+      return Response.json({ audioContent })
     }
-    terminate() { this.onmessage = null }
-  }`
+  }, key)
+  await page.goto('/lektor/')
+}
+const at = (page: Page) => page.evaluate(() => window.player.current)
+const sent = (page: Page) => page.evaluate(() => window.sent.length)
 
-test('voice trial: loads on tap, follows the text, jumps, pauses and changes voice', async ({ page }) => {
-  await page.addInitScript(stub(100)); await page.goto('/lektor/')
-  const go = page.locator('.go'), at = () => page.evaluate(() => window.player.current)
-  await expect(go).toHaveText(/Pobierz lektora/); await go.click(); await expect(go).toHaveText('Słuchaj'); await go.click()
-  await expect(go).toHaveText('Pauza'); await expect.poll(at).toBeGreaterThan(1)
-  expect(await page.locator('article .on').count()).toBe(1)
-  await page.locator('article span').nth(8).click(); await expect.poll(at).toBeGreaterThanOrEqual(8); await expect.poll(at).toBeGreaterThan(8)
-  await go.click(); await expect(go).toHaveText('Słuchaj'); const p = await at(); await page.waitForTimeout(1500); expect(await at()).toBe(p)
-  await go.click(); await expect.poll(at).toBeGreaterThan(p)
-  await page.getByLabel('Głos').selectOption('2'); await expect(page.locator('article')).toContainText('Alice was beginning'); expect(await at()).toBe(0); await expect(go).toHaveText('Słuchaj')
-  await go.click(); await expect.poll(at).toBeGreaterThan(0); await expect(page.locator('pre')).toContainText('Przerwy w czytaniu: 0')
-  await page.getByRole('button', { name: 'Wyniki próby' }).click(); await expect(page.locator('pre')).toBeInViewport()
+test('voice trial: the key is asked for once, stays out of addresses and can be removed', async ({ page }) => {
+  await google(page, null)
+  const go = page.locator('.go'); await expect(go).toHaveText('Zapisz klucz'); await expect(page.locator('article')).toBeHidden()
+  await page.getByLabel('Klucz API').fill('  abc-123 '); await go.click(); await expect(go).toHaveText('Słuchaj'); expect(await sent(page)).toBe(0)
+  await go.click(); await expect.poll(() => at(page)).toBeGreaterThan(0)
+  const first = await page.evaluate(() => window.sent[0])
+  expect(first.key).toBe('abc-123'); expect(first.url).toBe('https://texttospeech.googleapis.com/v1/text:synthesize')
+  expect(first.body.voice).toEqual({ languageCode: 'pl-PL', name: 'pl-PL-Chirp3-HD-Algieba' }); expect(first.body.input.text).toMatch(/^W Wielki Piątek/)
+  await page.reload(); await expect(go).toHaveText('Słuchaj')
+  page.on('dialog', (d) => d.accept()); await page.getByRole('button', { name: 'Usuń klucz' }).click()
+  await expect(page.getByLabel('Klucz API')).toBeVisible(); expect(await page.evaluate(() => localStorage.getItem('lektor-klucz'))).toBeNull()
 })
 
-test('voice trial: a slow device waits for a cushion instead of stopping after every sentence', async ({ page }) => {
-  await page.addInitScript(stub(1500)); await page.goto('/lektor/')
-  const go = page.locator('.go'); await go.click(); await expect(go).toHaveText('Słuchaj'); await go.click()
-  await expect.poll(() => page.evaluate(() => window.player.audio.duration)).toBeGreaterThan(12)
+test('voice trial: follows the text, jumps, pauses, and changing the voice or language works', async ({ page }) => {
+  await google(page); const go = page.locator('.go')
+  await go.click(); await expect(go).toHaveText('Pauza'); await expect.poll(() => at(page)).toBeGreaterThan(1); expect(await page.locator('article .on').count()).toBe(1)
+  await page.locator('article span').nth(8).click(); await expect.poll(() => at(page)).toBeGreaterThan(8)
+  await go.click(); await expect(go).toHaveText('Słuchaj'); await page.waitForTimeout(300); const p = await at(page), q = await sent(page)
+  await page.waitForTimeout(1500); expect(await at(page)).toBe(p); expect(await sent(page)).toBe(q)
+  await page.getByLabel('Głos').selectOption('Kore'); expect(await at(page)).toBe(p); await go.click(); await expect.poll(() => at(page)).toBeGreaterThan(p)
+  expect(await page.evaluate(() => window.sent.at(-1)!.body.voice.name)).toBe('pl-PL-Chirp3-HD-Kore')
+  for (const [i, code] of [['1', 'en-US'], ['2', 'en-GB']]) {
+    await page.getByLabel('Język').selectOption(i); await expect(page.locator('article')).toContainText('Alice was beginning'); await go.click(); await expect.poll(() => at(page)).toBeGreaterThan(0)
+    expect(await page.evaluate(() => window.sent.at(-1)!.body.voice.languageCode)).toBe(code)
+  }
+  await page.getByRole('button', { name: 'Wyniki próby' }).click(); await expect(page.locator('pre')).toContainText('Przerwy w czytaniu: 0')
 })
 
-test('voice trial: a lost graphics card repeats the sentence, and repeated losses stop with a message', async ({ page }) => {
-  await page.addInitScript(stub(100, 5)); await page.goto('/lektor/')
-  const go = page.locator('.go'), p = () => page.evaluate(() => ({ lost: window.player.stats.lost, at: window.player.current }))
-  await go.click(); await expect(go).toHaveText('Spróbuj ponownie'); await expect(page.getByText('Karta graficzna nie nadąża')).toBeVisible()
-  await page.waitForTimeout(500); expect(await p()).toEqual({ lost: 3, at: 0 })
-  await go.click(); await expect(go).toHaveText('Słuchaj'); await go.click()
-  await expect.poll(async () => (await p()).at).toBeGreaterThan(1); expect((await p()).lost).toBe(5)
-  expect(await page.evaluate(() => window.player.bad.size)).toBe(0)
+test('voice trial: fetches five minutes ahead and no more', async ({ page }) => {
+  await google(page); await page.evaluate(() => { window.hold = 0 }); await page.locator('.go').click()
+  let last = -1; await expect.poll(async () => { const n = await sent(page), same = n === last; last = n; return same && n > 50 }, { intervals: [900], timeout: 25000 }).toBe(true)
+  const ahead = await page.evaluate(() => window.player.ahead); expect(ahead).toBeGreaterThan(200); expect(ahead).toBeLessThan(330)
 })
 
-test('voice trial: works in short bursts once two minutes are ready, and changing the mode keeps the place', async ({ page }) => {
-  await page.addInitScript(stub(100)); await page.goto('/lektor/')
-  const go = page.locator('.go'), ahead = () => page.evaluate(() => window.player.ahead), at = () => page.evaluate(() => window.player.current)
-  await go.click(); await expect(go).toHaveText('Słuchaj'); await expect.poll(ahead).toBeGreaterThan(119)
-  await page.waitForTimeout(700); expect(await ahead()).toBeLessThan(125)
-  await page.locator('article span').nth(20).click(); await expect.poll(ahead).toBeGreaterThan(119)
-  const before = await ahead(); await page.waitForTimeout(3000); expect(await ahead()).toBeLessThan(before + 4)
-  expect(await page.evaluate(() => window.steps)).toBe(4); const p = await at(); expect(p).toBeGreaterThanOrEqual(20)
-  await page.getByLabel('Tryb').selectOption('8'); await expect.poll(() => page.evaluate(() => window.steps)).toBe(8)
-  await expect.poll(at).toBeGreaterThan(p); expect(await at()).toBeLessThan(p + 6); await expect(page.locator('pre')).toContainText('Tryb: dokładny')
+test('voice trial: a wrong key stops with an explanation, a lost connection is retried without skipping', async ({ page }) => {
+  await google(page); const go = page.locator('.go')
+  await page.evaluate(() => { window.mode = 'badkey' }); await go.click(); await expect(page.getByText('Google nie zna tego klucza', { exact: false }).first()).toBeVisible(); await expect(go).toHaveText('Spróbuj ponownie')
+  const n = await sent(page); await page.waitForTimeout(1500); expect(await sent(page)).toBe(n); expect(n).toBeLessThanOrEqual(3)
+  const count = () => page.evaluate(() => JSON.parse(localStorage.getItem('lektor-licznik')!).n), before = await count()
+  await page.evaluate(() => { window.mode = 'offline' }); await go.click(); await expect(page.getByText('Brak odpowiedzi, próbuję ponownie…')).toBeVisible()
+  await expect.poll(count).toBe(before)
+  await page.evaluate(() => { window.mode = 'ok' }); await expect.poll(() => at(page), { timeout: 12000 }).toBeGreaterThan(1); expect(await page.evaluate(() => window.player.bad.size)).toBe(0)
+})
+
+test('voice trial: stops before the free limit is used up', async ({ page }) => {
+  await google(page); await page.evaluate(() => { const month = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles', year: 'numeric', month: '2-digit' }).format(new Date()); localStorage.setItem('lektor-licznik', JSON.stringify({ month, n: 899_990 })) })
+  await page.locator('.go').click(); await expect(page.locator('.note')).toContainText('Darmowy limit'); expect(await sent(page)).toBe(0)
 })

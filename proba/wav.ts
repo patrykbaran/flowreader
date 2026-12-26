@@ -25,3 +25,12 @@ export function wav(parts: { pcm: Int16Array; pause: number }[]): Blob {
   h.setUint32(24, RATE, true); h.setUint32(28, RATE * 2, true); h.setUint16(32, 2, true); h.setUint16(34, 16, true); tag(36, 'data'); h.setUint32(40, bytes, true)
   return new Blob([h, ...body], { type: 'audio/wav' })
 }
+
+/** Cuts the silence at both ends, so pauses between sentences are ours and always the same. */
+export function trim(a: Float32Array): Float32Array {
+  const keep = Math.round(RATE * 0.04)
+  let from = 0, to = a.length
+  while (from < to && Math.abs(a[from]) < 0.004) from++
+  while (to > from && Math.abs(a[to - 1]) < 0.004) to--
+  return from === to ? a : a.subarray(Math.max(0, from - keep), Math.min(a.length, to + keep))
+}

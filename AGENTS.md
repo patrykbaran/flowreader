@@ -23,7 +23,7 @@ komfort czytania → płynność autoscrolla → jakość RSVP → niezawodnoś�
 6. **Migracje bazy tylko dopisuj** na końcu listy w `core/db.ts`.
 7. Książek nie trzymaj w localStorage. Jest tam wyłącznie mały dziennik pozycji na wypadek nagłego zamknięcia.
 8. **Warstwy czytnika nie przypinaj (`position: fixed`).** iOS pobiera z niej kolor paska statusu tylko raz i nie odświeża go po zmianie motywu.
-9. Nie dodawaj niczego, co zbiera dane albo łączy się z siecią. Jedyny wyjątek to próba lektora w `proba/`: osobna strona z własnym CSP, która po dotknięciu pobiera model głosu z Hugging Face. Nie importuj jej w `src/`.
+9. Nie dodawaj niczego, co zbiera dane albo łączy się z siecią. Jedyny wyjątek to próba lektora w `proba/`: osobna strona z własnym CSP, która po dotknięciu wysyła słuchany tekst do Google Cloud Text-to-Speech kluczem użytkownika. Klucza nie zapisuj w repozytorium ani w adresach. Nie importuj jej w `src/`.
 
 ## Styl
 - UI: `DESIGN_SYSTEM.md`. Zanim dodasz etykietę, ikonę lub ramkę, sprawdź, czy ekran działa bez niej.
