@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { getApp } from './core/db'
 import type { AppSettings } from './core/types'
 import { prefersDark, themes } from './reader/typography'
@@ -32,6 +32,9 @@ export function App({ initial }: { initial: AppSettings }) {
     mq.addEventListener('change', go)
     return () => mq.removeEventListener('change', go)
   }, [app.appearance, reading])
+  // The library is taken out of the page while reading, so nothing under the book can scroll.
+  const scrolled = useRef(0)
+  useLayoutEffect(() => { if (!reading) scrollTo(0, scrolled.current) }, [reading])
   useEffect(() => {
     // The reader is a history entry, so the iOS edge swipe closes it.
     if (history.state?.reader) history.replaceState(null, '')
@@ -39,9 +42,9 @@ export function App({ initial }: { initial: AppSettings }) {
     addEventListener('popstate', pop)
     return () => removeEventListener('popstate', pop)
   }, [])
-  const open = (id: string) => { history.pushState({ reader: id }, ''); toast(''); setReading(id) }
+  const open = (id: string) => { scrolled.current = scrollY; history.pushState({ reader: id }, ''); toast(''); setReading(id) }
   return <>
-    <div className="app" inert={!!reading} aria-hidden={!!reading}>
+    <div className="app" hidden={!!reading}>
       {tab === 'library' && <Library app={app} onOpen={open} />}
       {tab === 'activity' && <Activity app={app} />}
       {tab === 'settings' && <Settings app={app} />}

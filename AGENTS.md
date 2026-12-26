@@ -22,7 +22,8 @@ komfort czytania → płynność autoscrolla → jakość RSVP → niezawodnoś�
 5. **Treść książki jest niezaufana.** Każdy HTML przechodzi przez `normalize.ts`, każdy CSS przez `css.ts`. Nie osłabiaj CSP.
 6. **Migracje bazy tylko dopisuj** na końcu listy w `core/db.ts`.
 7. Książek nie trzymaj w localStorage. Jest tam wyłącznie mały dziennik pozycji na wypadek nagłego zamknięcia.
-8. Nie dodawaj niczego, co zbiera dane albo łączy się z siecią.
+8. **Warstwy czytnika nie przypinaj (`position: fixed`).** iOS pobiera z niej kolor paska statusu tylko raz i nie odświeża go po zmianie motywu.
+9. Nie dodawaj niczego, co zbiera dane albo łączy się z siecią.
 
 ## Styl
 - UI: `DESIGN_SYSTEM.md`. Zanim dodasz etykietę, ikonę lub ramkę, sprawdź, czy ekran działa bez niej.

@@ -108,3 +108,21 @@ test('profiles: temporary change, save, revert, create, pin to a book', async ({
   await page.getByRole('button', { name: /Szczegóły/ }).click(); await page.getByRole('button', { name: /Profil czytania/ }).click(); await page.getByRole('button', { name: 'Wieczór' }).click(); await page.getByRole('button', { name: 'Zamknij' }).click(); await page.waitForTimeout(350)
   await page.getByRole('button', { name: /^Czytaj/ }).click(); await ready(page); expect((await state(page)).profile).toBe('Wieczór')
 })
+
+test('the library keeps its place and nothing scrolls under an open book', async ({ page }) => {
+  await page.setViewportSize({ width: 402, height: 420 })
+  for (const t of ['Pierwsza', 'Druga', 'Trzecia', 'Czwarta', 'Piąta', 'Szósta', 'Siódma']) await add(page, t + '.epub', novel(1, 2, t))
+  await page.evaluate(() => scrollTo(0, 260)); const y = await page.evaluate(() => scrollY); expect(y).toBeGreaterThan(100)
+  await page.evaluate(() => (document.elementFromPoint(80, 200)!.closest('button') as HTMLElement).click()); await ready(page)
+  expect(await page.evaluate(() => { scrollTo(0, 500); return [scrollY, Math.round(document.querySelector('.reader')!.getBoundingClientRect().top), document.querySelector('.reader')!.clientHeight] })).toEqual([0, 0, 420])
+  await page.goBack(); await expect(page.locator('.reader')).toHaveCount(0); expect(await page.evaluate(() => scrollY)).toBe(y)
+})
+
+test('paragraph indent can be switched on and off', async ({ page }) => {
+  await add(page, 'n.epub', novel(2, 6)); await openBook(page, 'Powieść')
+  const indent = () => page.evaluate(() => parseFloat(getComputedStyle(document.querySelectorAll('.bk p')[2]).textIndent))
+  expect(await indent()).toBe(0)
+  await page.evaluate(() => window.reader.set({ chrome: true })); await page.getByRole('button', { name: 'Wygląd i ustawienia' }).click()
+  const sw = page.getByLabel('Wcięcia akapitów'); await sw.click(); await expect.poll(indent).toBeGreaterThan(10)
+  await sw.click(); await expect.poll(indent).toBe(0)
+})

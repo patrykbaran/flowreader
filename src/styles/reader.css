@@ -1,4 +1,5 @@
-.reader { position: fixed; z-index: 10; inset: 0; overflow: hidden; background: var(--bg); color: var(--fg); padding: var(--st) var(--sr) var(--sb) var(--sl); animation: open .32s var(--ease) }
+/* Not fixed: iOS samples the status bar color from a fixed layer once and never again, so theme changes would not reach it. */
+.reader { position: absolute; z-index: 10; inset: 0; overflow: hidden; background: var(--bg); color: var(--fg); padding: var(--st) var(--sr) var(--sb) var(--sl); animation: open .32s var(--ease) }
 @keyframes open { from { opacity: 0; transform: scale(.97) } }
 .host { position: absolute; inset: 0; transition: opacity .18s } .host.swap { opacity: 0; transition: none }
 .dim { position: absolute; inset: 0; background: #000; opacity: var(--r-dim, 0); pointer-events: none }

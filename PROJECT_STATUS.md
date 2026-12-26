@@ -23,16 +23,18 @@ Biblioteka, import EPUB i TXT, trzy tryby, wspólna pozycja, profile, wyszukiwan
 Komputer testowy to Mac z procesorem Intel i9. Czasy na telefonie będą inne.
 
 ## Testy z 25 grudnia 2026
-- Jednostkowe: 40 z 40.
-- WebKit na macOS: 23 z 23, w tym pięć prawdziwych książek, praca offline przy wyłączonym serwerze, nagłe zamknięcie, złośliwy EPUB, bomba ZIP, DRM i odtworzenie kopii.
+- Jednostkowe: 40 z 40 (stan z 26 grudnia, wersja 1.0.2).
+- WebKit na macOS: 25 z 25, w tym pięć prawdziwych książek, praca offline przy wyłączonym serwerze, nagłe zamknięcie, złośliwy EPUB, bomba ZIP, DRM i odtworzenie kopii.
 - WebKit iOS w symulatorze iPhone'a 17 Pro: wszystkie sprawdzenia skryptu. Ręcznie: biblioteka, przesunięcie strony, paski, profile, arkusz wyglądu.
 
 - Opublikowana wersja w WebKicie na macOS: import, otwarcie książki bez sieci, brak obcych połączeń (`tests/live.mjs`).
 - Opublikowana wersja w Safari na iOS (symulator): instalacja na ekranie głównym, ikona, pełny ekran, import EPUB z aplikacji Pliki, przesuwanie stron, powrót na tę samą stronę po zabiciu procesu.
 
+- Aktualizacja zainstalowanej aplikacji z 1.0 do 1.0.1 na iOS (symulator): komunikat w Ustawieniach, biblioteka zachowana.
+
 ## Niesprawdzone
 Wymaga fizycznego telefonu albo osobnej próby na iOS:
-- praca offline na iOS (na macOS działa), restart telefonu, aktualizacja do nowej wersji,
+- praca offline na iOS (na macOS działa), restart telefonu,
 - Wake Lock i zapis kopii przez arkusz udostępniania,
 - zaznaczanie tekstu palcem i menu iOS,
 - 120 Hz, pamięć, bateria i temperatura,
@@ -50,6 +52,7 @@ Do tego służy [checklista](docs/IPHONE_CHECKLIST.md).
 | Pusta pierwsza strona rozdziału | podział strony z CSS wydawcy |
 | Litery RSVP nachodziły na siebie | pozycjonowanie części słowa względem złego elementu |
 | Paski zasłaniały znaleziony fragment | nie chowały się po skoku z listy |
+| Pasek statusu zostawał w kolorze poprzedniego motywu | iOS pobiera jego kolor z przypiętej warstwy tylko raz; czytnik nie jest już `position: fixed` |
 | Kolor zaznaczeń nie działał | był wpisany na stałe w CSS |
 
 ## Następny krok

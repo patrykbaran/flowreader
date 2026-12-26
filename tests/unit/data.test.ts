@@ -45,6 +45,7 @@ describe('profiles', () => {
   it('rejects damaged values and fills gaps', () => {
     const s = cleanSettings({ size: 900, theme: 'url(x)', bg: 'red;}', rsvpWpm: NaN, font: '"><script>', autoWpm: 300 })
     expect(s).toMatchObject({ size: 40, theme: base.theme, bg: base.bg, rsvpWpm: base.rsvpWpm, font: base.font, autoWpm: 300 })
+    expect(cleanSettings({ para: 0 }).indent).toBe(true); expect(cleanSettings({ para: 1 }).indent).toBe(false); expect(cleanSettings({ para: 0, indent: false }).indent).toBe(false)
     defaults.forEach((p) => expect(cleanSettings(p.settings)).toEqual(p.settings))
   })
   it('gives old built-in profiles paragraph spacing once and leaves the rest alone', async () => {

@@ -3,7 +3,7 @@ import type { Profile, ReadingSettings } from '../core/types'
 
 export const base: ReadingSettings = {
   mode: 'classic', flow: 'paged',
-  font: 'newyork', size: 19, weight: 400, line: 1.55, letter: 0, word: 0, para: 0.7, margin: 26, align: 'justify', hyphens: true,
+  font: 'newyork', size: 19, weight: 400, line: 1.55, letter: 0, word: 0, para: 0.7, indent: false, margin: 26, align: 'justify', hyphens: true,
   theme: 'auto', text: '#1c1c1e', bg: '#ffffff', accent: '#f2b705', dim: 0, header: true, footer: 'chapter',
   autoWpm: 200, autoAdaptive: false, focus: false, focusPos: 0.36, focusLines: 3, focusDim: 0.65,
   rsvpWpm: 300, rsvpWords: 1, rsvpSize: 40, orp: '#d64545', rsvpAdaptive: true, pauseComma: 0.6, pauseSentence: 1.4, pausePara: 2.2, context: true, guides: true,
@@ -33,7 +33,7 @@ export const limits = {
 const n = (k: keyof typeof limits) => num(limits[k][0], limits[k][1])
 const schema: { [K in keyof ReadingSettings]: (v: unknown, d: ReadingSettings[K]) => ReadingSettings[K] } = {
   mode: one('classic', 'auto', 'rsvp'), flow: one('paged', 'scroll'), font: (v, d) => (typeof v === 'string' && /^[a-z]{1,20}$/.test(v) ? v : d),
-  size: n('size'), weight: n('weight'), line: n('line'), letter: n('letter'), word: n('word'), para: n('para'), margin: n('margin'),
+  size: n('size'), weight: n('weight'), line: n('line'), letter: n('letter'), word: n('word'), para: n('para'), indent: bool, margin: n('margin'),
   align: one('left', 'justify'), hyphens: bool, theme: one('auto', 'light', 'dark', 'black', 'sepia', 'custom'), text: color, bg: color, accent: color, dim: n('dim'),
   header: bool, footer: one('none', 'progress', 'chapter'), autoWpm: n('autoWpm'), autoAdaptive: bool, focus: bool, focusPos: n('focusPos'), focusLines: n('focusLines'), focusDim: n('focusDim'),
   rsvpWpm: n('rsvpWpm'), rsvpWords: n('rsvpWords'), rsvpSize: n('rsvpSize'), orp: color, rsvpAdaptive: bool, pauseComma: n('pauseComma'), pauseSentence: n('pauseSentence'), pausePara: n('pausePara'),
@@ -41,7 +41,9 @@ const schema: { [K in keyof ReadingSettings]: (v: unknown, d: ReadingSettings[K]
 }
 /** Fills gaps and rejects bad values. Also upgrades profiles saved before a setting existed. */
 export function cleanSettings(v: unknown, d: ReadingSettings = base): ReadingSettings {
-  const o = (v && typeof v === 'object' ? v : {}) as Record<string, unknown>
+  const o = { ...(v && typeof v === 'object' ? v : {}) } as Record<string, unknown>
+  // Before 1.0.2 the indent followed from the paragraph spacing.
+  if (o.indent === undefined && typeof o.para === 'number') o.indent = o.para < 0.3
   return Object.fromEntries(Object.entries(schema).map(([k, f]) => [k, (f as (v: unknown, d: unknown) => unknown)(o[k], d[k as keyof ReadingSettings])])) as unknown as ReadingSettings
 }
 /** Only the keys whose value differs from the profile. */

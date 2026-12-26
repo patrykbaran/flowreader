@@ -17,12 +17,25 @@ final class Files: NSObject, WKURLSchemeHandler {
 final class Log: NSObject, WKScriptMessageHandler {
   func userContentController(_ c: WKUserContentController, didReceive m: WKScriptMessage) { print("LOG \(m.body)"); fflush(stdout) }
 }
+/// Reports the color iOS picks for the status bar of an installed web app.
+final class Edge: NSObject, WKScriptMessageHandlerWithReply {
+  func hex(_ c: UIColor?) -> String {
+    guard let c else { return "none" }
+    var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0; c.getRed(&r, green: &g, blue: &b, alpha: &a)
+    return String(format: "#%02x%02x%02x", Int((r * 255).rounded()), Int((g * 255).rounded()), Int((b * 255).rounded()))
+  }
+  func userContentController(_ c: WKUserContentController, didReceive m: WKScriptMessage, replyHandler: @escaping (Any?, String?) -> Void) {
+    let w = m.webView!, k = "_sampledTopFixedPositionContentColor"
+    replyHandler(["fixed": w.responds(to: NSSelectorFromString(k)) ? hex(w.value(forKey: k) as? UIColor) : "none", "theme": hex(w.themeColor)], nil)
+  }
+}
 final class Page: UIViewController {
   var web: WKWebView!
   override func viewDidLoad() {
     let c = WKWebViewConfiguration()
     c.setURLSchemeHandler(Files(), forURLScheme: "flow")
     c.userContentController.add(Log(), name: "log")
+    c.userContentController.addScriptMessageHandler(Edge(), contentWorld: .page, name: "edge")
     let boot = """
     const log=(...a)=>webkit.messageHandlers.log.postMessage(a.map(x=>typeof x==='string'?x:JSON.stringify(x)).join(' '));window.log=log;
     addEventListener('error',e=>log('ERROR',e.message,e.filename+':'+e.lineno));addEventListener('unhandledrejection',e=>log('REJECT',String(e.reason)));
@@ -38,6 +51,8 @@ final class Page: UIViewController {
     web.allowsBackForwardNavigationGestures = true
     web.isInspectable = true
     view.addSubview(web)
+    // An installed web app starts below the status bar, which is when WebKit samples a color for it.
+    if #available(iOS 26.0, *) { web.obscuredContentInsets = UIEdgeInsets(top: 62, left: 0, bottom: 0, right: 0) }
     web.load(URLRequest(url: URL(string: "flow://flowreader.test/")!))
   }
 }

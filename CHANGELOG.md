@@ -1,5 +1,10 @@
 # Zmiany
 
+## 1.0.2 (2026-12-26)
+- Przełącznik „Wcięcia akapitów” (aA → Tekst), domyślnie wyłączony. Własne profile z odstępem poniżej 0,3 zachowują wcięcia, dopóki się ich nie wyłączy.
+- Pasek statusu iOS zmienia kolor razem z motywem książki.
+- Biblioteka po zamknięciu książki wraca do tego samego miejsca przewinięcia.
+
 ## 1.0.1 (2026-12-25)
 - Akapity oddziela delikatny odstęp zamiast wcięcia. Profile wbudowane dostają go przy aktualizacji, własne zostają bez zmian.
 - Suwak „Odstępy między akapitami” jest teraz obok interlinii. Od wartości 0,3 wcięcia znikają, przy zerze wracają.

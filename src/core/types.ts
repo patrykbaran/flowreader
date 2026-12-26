@@ -81,6 +81,8 @@ export interface ReadingSettings {
   letter: number
   word: number
   para: number
+  /** First-line indent of paragraphs. */
+  indent: boolean
   margin: number
   align: 'left' | 'justify'
   hyphens: boolean

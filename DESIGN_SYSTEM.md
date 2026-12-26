@@ -26,7 +26,7 @@ W czytniku kolory pochodzą z profilu. Wyjątkami od monochromatyczności są li
 ## Pismo
 - Interfejs: systemowe San Francisco. Tytuł ekranu 34/700, sekcja 21/650, treść 17/400, podpis 12–15.
 - Książka: New York, Literata (dołączona, działa offline), Charter, San Francisco i inne kroje systemowe.
-- Akapity w książce rozdziela odstęp 0,7 em bez wcięcia; oba naraz są zbędne.
+- Akapity w książce rozdziela odstęp 0,7 em. Wcięcia można włączyć w profilu.
 - Liczby, które się zmieniają, mają `tabular-nums`, żeby nie drgały.
 
 ## Układ

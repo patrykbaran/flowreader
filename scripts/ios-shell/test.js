@@ -17,6 +17,15 @@
     await wait(600); t = performance.now(); tile.click(); await until(() => window.reader?.get().ready); log('OPEN ms', Math.round(performance.now() - t))
     const r = window.reader, L = r.book.sections.findIndex((x, i) => i > 1 && x.chars > 20000), P = () => JSON.stringify(r.get().pos)
     await r.setProfile('classic'); await wait(300)
+    // The status bar of the installed app takes its color from the page; it has to follow the theme.
+    for (const [mode, theme, want] of [['classic', 'sepia', '#f6eedd'], ['classic', 'dark', '#1c1c1e'], ['auto', 'light', '#ffffff'], ['rsvp', 'black', '#000000'], ['classic', 'light', '#ffffff']]) {
+      await r.setMode(mode); r.update({ theme }); await wait(700); const c = await webkit.messageHandlers.edge.postMessage(0)
+      ok(`status bar ${mode} ${theme}`, (c.fixed === 'none' ? c.theme : c.fixed) === want, c)
+    }
+    const press = (n) => [...document.querySelectorAll('button')].filter((b) => (b.getAttribute('aria-label') ?? b.textContent).startsWith(n)).at(-1).click()
+    r.set({ chrome: true }); await wait(300); press('Wygląd i ustawienia'); await wait(700); r.update({ theme: 'sepia' }); await wait(500)
+    const bar = await webkit.messageHandlers.edge.postMessage(0); ok('status bar with the look sheet open', (bar.fixed === 'none' ? bar.theme : bar.fixed) === '#f6eedd', bar); press('Zamknij'); await wait(500)
+    await r.setProfile('classic'); r.revert(); await wait(300)
     log('SECTIONS', r.book.sections.slice(0, 12).map((x) => x.chars), 'long:', L)
     const drawn = () => { const p = r.get().pos; for (const d of r.content.live) if (d.i === p.s) { const q = d.rectOf(p.o); return q.left >= 0 && q.left < innerWidth && q.top >= 0 && q.top < innerHeight } return false }
     await r.go({ s: L, o: 5000 }); const p0 = P()

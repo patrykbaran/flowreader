@@ -29,6 +29,7 @@ export function TextPane({ value: s, onChange, ownFonts = true }: P) {
       <SliderRow title="Interlinia" text={n(s.line)} value={s.line} {...range('line')} step={0.05} label="" onChange={(line) => onChange({ line })} />
       <SliderRow title="Odstępy między akapitami" text={n(s.para)} value={s.para} {...range('para')} step={0.1} label="" onChange={(para) => onChange({ para })} />
       <SliderRow title="Marginesy" text={n(s.margin, 0)} value={s.margin} {...range('margin')} step={2} label="" onChange={(margin) => onChange({ margin })} />
+      <Row title="Wcięcia akapitów"><Switch label="Wcięcia akapitów" on={s.indent} onChange={(indent) => onChange({ indent })} /></Row>
       <Row title="Wyrównanie do obu stron"><Switch label="Wyrównanie do obu stron" on={s.align === 'justify'} onChange={(v) => onChange({ align: v ? 'justify' : 'left' })} /></Row>
     </Group>
     {!more ? <button className="link" onClick={() => setMore(true)}>Więcej opcji tekstu</button> : <Group>

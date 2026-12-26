@@ -37,7 +37,7 @@ export function applyTypography(el: HTMLElement, s: ReadingSettings) {
   const c = colors(s), f = fontOf(s.font)
   const vars: Record<string, string> = {
     '--r-font': f.css, '--r-size': s.size + 'px', '--r-weight': String(s.weight), '--r-line': String(s.line), '--r-letter': s.letter + 'em', '--r-word': s.word + 'em',
-    '--r-para': s.para + 'em', '--r-indent': s.para >= 0.3 ? '0' : '1', '--r-align': s.align === 'justify' ? 'justify' : 'start', '--r-hyphens': s.hyphens ? 'auto' : 'manual',
+    '--r-para': s.para + 'em', '--r-indent': s.indent ? '1' : '0', '--r-align': s.align === 'justify' ? 'justify' : 'start', '--r-hyphens': s.hyphens ? 'auto' : 'manual',
     '--bg': c.bg, '--fg': c.text, '--r-accent': s.accent, '--orp': s.orp, '--r-dim': String(s.dim),
   }
   for (const [k, v] of Object.entries(vars)) el.style.setProperty(k, v)
@@ -59,5 +59,5 @@ export function fullDensity(s: ReadingSettings, width: number, sample: string, p
   const gap = perParagraph ? s.para / Math.max(1, perParagraph / line) : 0
   return line / (s.size * (s.line + gap))
 }
-export const layoutKeys: (keyof ReadingSettings)[] = ['font', 'size', 'weight', 'line', 'letter', 'word', 'para', 'margin', 'align', 'hyphens', 'header', 'footer', 'flow', 'focus', 'focusPos']
+export const layoutKeys: (keyof ReadingSettings)[] = ['font', 'size', 'weight', 'line', 'letter', 'word', 'para', 'indent', 'margin', 'align', 'hyphens', 'header', 'footer', 'flow', 'focus', 'focusPos']
 export { base }
