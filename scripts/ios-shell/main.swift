@@ -26,7 +26,7 @@ final class Edge: NSObject, WKScriptMessageHandlerWithReply {
   }
   func userContentController(_ c: WKUserContentController, didReceive m: WKScriptMessage, replyHandler: @escaping (Any?, String?) -> Void) {
     let w = m.webView!, k = "_sampledTopFixedPositionContentColor"
-    replyHandler(["fixed": w.responds(to: NSSelectorFromString(k)) ? hex(w.value(forKey: k) as? UIColor) : "none", "theme": hex(w.themeColor)], nil)
+    replyHandler(["fixed": w.responds(to: NSSelectorFromString(k)) ? hex(w.value(forKey: k) as? UIColor) : "none", "theme": hex(w.themeColor), "page": hex(w.underPageBackgroundColor)], nil)
   }
 }
 final class Page: UIViewController {

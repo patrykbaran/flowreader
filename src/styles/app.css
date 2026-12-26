@@ -14,7 +14,9 @@
 
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent }
 html, body { margin: 0; height: 100% }
-body { background: var(--bg); color: var(--fg); overflow-x: hidden; overscroll-behavior-y: none }
+html { background: var(--bg) }
+/* iOS paints the status bar with the body color, so it has to equal the page color set on html, custom themes included. */
+body { background: inherit; color: var(--fg); overflow-x: hidden; overscroll-behavior-y: none }
 button, input, textarea { font: inherit; color: inherit; letter-spacing: inherit }
 button { background: none; border: 0; padding: 0; margin: 0; text-align: inherit; cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none }
 button:disabled { opacity: .35 }

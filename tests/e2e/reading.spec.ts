@@ -126,3 +126,11 @@ test('paragraph indent can be switched on and off', async ({ page }) => {
   const sw = page.getByLabel('Wcięcia akapitów'); await sw.click(); await expect.poll(indent).toBeGreaterThan(10)
   await sw.click(); await expect.poll(indent).toBe(0)
 })
+
+test('page background follows the book theme, custom colors included', async ({ page }) => {
+  await add(page, 'n.epub', novel(2, 6)); await openBook(page, 'Powieść')
+  for (const [theme, bg, rgb] of [['sepia', '', 'rgb(246, 238, 221)'], ['dark', '', 'rgb(28, 28, 30)'], ['custom', '#f7f3ea', 'rgb(247, 243, 234)']] as const) {
+    await page.evaluate(([theme, bg]) => window.reader.update(bg ? { theme, bg } : { theme }), [theme, bg] as const)
+    await expect.poll(() => page.evaluate(() => [document.documentElement, document.body, document.querySelector('.reader')!].map((e) => getComputedStyle(e).backgroundColor))).toEqual([rgb, rgb, rgb])
+  }
+})

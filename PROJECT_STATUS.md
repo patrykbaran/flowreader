@@ -23,8 +23,8 @@ Biblioteka, import EPUB i TXT, trzy tryby, wspólna pozycja, profile, wyszukiwan
 Komputer testowy to Mac z procesorem Intel i9. Czasy na telefonie będą inne.
 
 ## Testy z 25 grudnia 2026
-- Jednostkowe: 40 z 40 (stan z 26 grudnia, wersja 1.0.2).
-- WebKit na macOS: 25 z 25, w tym pięć prawdziwych książek, praca offline przy wyłączonym serwerze, nagłe zamknięcie, złośliwy EPUB, bomba ZIP, DRM i odtworzenie kopii.
+- Jednostkowe: 40 z 40 (stan z 26 grudnia, wersja 1.0.3).
+- WebKit na macOS: 26 z 26, w tym pięć prawdziwych książek, praca offline przy wyłączonym serwerze, nagłe zamknięcie, złośliwy EPUB, bomba ZIP, DRM i odtworzenie kopii.
 - WebKit iOS w symulatorze iPhone'a 17 Pro: wszystkie sprawdzenia skryptu. Ręcznie: biblioteka, przesunięcie strony, paski, profile, arkusz wyglądu.
 
 - Opublikowana wersja w WebKicie na macOS: import, otwarcie książki bez sieci, brak obcych połączeń (`tests/live.mjs`).
@@ -53,6 +53,7 @@ Do tego służy [checklista](docs/IPHONE_CHECKLIST.md).
 | Litery RSVP nachodziły na siebie | pozycjonowanie części słowa względem złego elementu |
 | Paski zasłaniały znaleziony fragment | nie chowały się po skoku z listy |
 | Pasek statusu zostawał w kolorze poprzedniego motywu | iOS pobiera jego kolor z przypiętej warstwy tylko raz; czytnik nie jest już `position: fixed` |
+| Pasek statusu miał inny odcień niż strona w motywie ciemnym i własnym | iOS maluje go kolorem `body`, a tło książki trafiało tylko na `html`; `body` dziedziczy teraz tło |
 | Kolor zaznaczeń nie działał | był wpisany na stałe w CSS |
 
 ## Następny krok

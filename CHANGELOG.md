@@ -1,5 +1,8 @@
 # Zmiany
 
+## 1.0.3 (2026-12-26)
+- Pasek statusu iOS ma kolor strony także w motywie ciemnym i przy własnych kolorach tła.
+
 ## 1.0.2 (2026-12-26)
 - Przełącznik „Wcięcia akapitów” (aA → Tekst), domyślnie wyłączony. Własne profile z odstępem poniżej 0,3 zachowują wcięcia, dopóki się ich nie wyłączy.
 - Pasek statusu iOS zmienia kolor razem z motywem książki.
