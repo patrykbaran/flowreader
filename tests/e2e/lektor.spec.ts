@@ -1,6 +1,6 @@
 import { expect, test } from './helpers'
 
-declare global { interface Window { player: any } }
+declare global { interface Window { player: any; steps?: number } }
 
 // The model needs a real GPU and a 215 MB download, so a stand-in worker answers with short tones at a chosen speed.
 const stub = (ms: number, losses = 0) => `
@@ -10,6 +10,7 @@ const stub = (ms: number, losses = 0) => `
     postMessage(m) {
       const say = (d, t) => setTimeout(() => this.onmessage && this.onmessage({ data: d }), t);
       if (m.type === 'load') { say({ type: 'progress', done: 1, total: 2 }, 10); say({ type: 'ready', ms: 900, f16: true, gpu: 'stub' }, 60) }
+      if (m.type === 'speak') window.steps = m.steps;
       if (m.type === 'speak' && losses-- > 0) return say({ type: 'lost', reason: 'stub' }, 15);
       if (m.type === 'speak') { const pcm = new Int16Array(24000).map((_, i) => 60 * Math.sin(i / 9)); say({ type: 'clip', id: m.id, key: m.key, pcm, ms: ${ms} }, 15) }
       if (m.type === 'forget') say({ type: 'forgotten' }, 10)
@@ -45,4 +46,16 @@ test('voice trial: a lost graphics card repeats the sentence, and repeated losse
   await go.click(); await expect(go).toHaveText('Słuchaj'); await go.click()
   await expect.poll(async () => (await p()).at).toBeGreaterThan(1); expect((await p()).lost).toBe(5)
   expect(await page.evaluate(() => window.player.bad.size)).toBe(0)
+})
+
+test('voice trial: works in short bursts once two minutes are ready, and changing the mode keeps the place', async ({ page }) => {
+  await page.addInitScript(stub(100)); await page.goto('/lektor/')
+  const go = page.locator('.go'), ahead = () => page.evaluate(() => window.player.ahead), at = () => page.evaluate(() => window.player.current)
+  await go.click(); await expect(go).toHaveText('Słuchaj'); await expect.poll(ahead).toBeGreaterThan(119)
+  await page.waitForTimeout(700); expect(await ahead()).toBeLessThan(125)
+  await page.locator('article span').nth(20).click(); await expect.poll(ahead).toBeGreaterThan(119)
+  const before = await ahead(); await page.waitForTimeout(3000); expect(await ahead()).toBeLessThan(before + 4)
+  expect(await page.evaluate(() => window.steps)).toBe(4); const p = await at(); expect(p).toBeGreaterThanOrEqual(20)
+  await page.getByLabel('Tryb').selectOption('8'); await expect.poll(() => page.evaluate(() => window.steps)).toBe(8)
+  await expect.poll(at).toBeGreaterThan(p); expect(await at()).toBeLessThan(p + 6); await expect(page.locator('pre')).toContainText('Tryb: dokładny')
 })

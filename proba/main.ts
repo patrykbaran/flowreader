@@ -34,10 +34,11 @@ let spans: HTMLElement[] = [], shown = -1, touched = 0
 const player = new Player(() => draw())
 const select = el('select', { ariaLabel: 'Głos' }, ...voices.map((v, i) => el('option', { value: String(i) }, v.name)))
 const speed = el('select', { ariaLabel: 'Tempo' }, ...[0.9, 1, 1.1, 1.25, 1.5].map((r) => el('option', { value: String(r), selected: r === 1 }, r.toLocaleString('pl') + '×')))
+const mode = el('select', { ariaLabel: 'Tryb' }, el('option', { value: '4' }, 'Oszczędny'), el('option', { value: '8' }, 'Dokładny'))
 const main = el('button', { className: 'go' }), note = el('p', { className: 'note' }), bar = el('i'), track = el('div', { className: 'track' }, bar)
 const text = el('article'), report = el('pre'), copy = el('button', { className: 'link' }, 'Kopiuj wyniki'), jump = el('button', { className: 'link' }, 'Wyniki próby'), wipe = el('button', { className: 'link' }, 'Usuń pobrany głos')
 root.append(
-  el('h1', {}, 'Lektor, próba'), el('div', { className: 'pair' }, select, speed), jump, text,
+  el('h1', {}, 'Lektor, próba'), el('div', { className: 'pair' }, select), el('div', { className: 'pair' }, mode, speed), jump, text,
   el('section', {}, el('h2', {}, 'Wyniki'), report, el('div', { className: 'pair' }, copy, wipe)),
   el('p', { className: 'legal' }, 'Głos: Reverb-TTS, Software Mansion (CC BY-NC 4.0), kodek Higgs Audio v2 (Boson AI). Mowa jest wygenerowana przez AI. Teksty: Bolesław Prus, Lewis Carroll (domena publiczna).'),
   el('footer', {}, track, note, main),
@@ -57,6 +58,16 @@ function open() {
 
 const n = (x: number, d = 1) => x.toLocaleString('pl', { minimumFractionDigits: d, maximumFractionDigits: d })
 const time = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`
+/** Per five minutes of listening: a falling speed means iOS is slowing the phone down because of heat. */
+function heat() {
+  const { work, listened } = player.stats, out: string[] = []
+  for (let from = 0; from <= listened && out.length < 24; from += 300) {
+    const w = work.filter((x) => x.t >= from && x.t < from + 300), ms = w.reduce((a, x) => a + x.ms, 0), span = Math.min(300, listened - from)
+    if (span < 60) break
+    out.push(`  ${from / 60}–${Math.round((from + span) / 60)} min: ${ms ? `${n(w.reduce((a, x) => a + x.seconds, 0) / ms * 1000, 2)}×, ${Math.min(100, Math.round(ms / span / 10))}%` : 'bez pracy'}`)
+  }
+  return out.length ? out : ['  za krótko, potrzebna minuta']
+}
 function results() {
   const s = player.stats, sorted = [...s.speeds].sort((a, b) => a - b)
   return [
@@ -65,6 +76,8 @@ function results() {
     s.load ? `Uruchomienie: ${n(s.load)} s, pobrano ${Math.round(s.net / 1e6)} MB` : '',
     s.first ? `Czas do pierwszego słowa: ${n(s.first)} s` : '',
     sorted.length ? `Szybkość: ${n(sorted[sorted.length >> 1])}× odsłuchu, najwolniej ${n(s.slowest)}× (${sorted.length} fragm.)` : '',
+    `Tryb: ${player.steps === 4 ? 'oszczędny' : 'dokładny'}, wysłuchano ${time(s.listened)}`,
+    ...(s.work.length ? ['Co 5 minut (szybkość, praca układu):', ...heat()] : []),
     `Przerwy w czytaniu: ${s.stalls}`,
     ...s.locks.map((l) => `Zablokowany ${time(l.away)}: grał ${time(l.played)}, w tle przygotował ${l.made} fragm., zapas na starcie ${time(l.ahead)}`),
     s.lost ? `Utrata karty graficznej: ${s.lost}` : '', ...s.errors.map((e) => `Błąd: ${e}`),
@@ -74,9 +87,9 @@ function results() {
 
 function draw() {
   const { phase } = player, gpu = 'gpu' in navigator
-  store.set('stage', phase === 'loading' ? 'podczas uruchamiania głosu' : player.playing ? `podczas czytania${document.hidden ? ' przy zablokowanym ekranie' : ''}` : null)
+  store.set('stage', phase === 'loading' ? 'podczas uruchamiania głosu' : player.playing ? `podczas czytania, po ${time(player.stats.listened)}${document.hidden ? ' przy zablokowanym ekranie' : ''}` : null)
   main.disabled = phase === 'loading' || !gpu
-  main.textContent = phase === 'ready' ? (player.playing ? 'Pauza' : 'Słuchaj') : phase === 'loading' ? 'Uruchamianie…' : phase === 'failed' ? 'Spróbuj ponownie' : store.get('have') ? 'Uruchom lektora' : 'Pobierz lektora (ok. 240 MB)'
+  main.textContent = phase === 'ready' ? (player.playing ? 'Pauza' : 'Słuchaj') : phase === 'loading' ? 'Uruchamianie…' : phase === 'failed' ? 'Spróbuj ponownie' : store.get('have') ? 'Uruchom lektora' : 'Pobierz lektora (240–390 MB)'
   track.hidden = phase !== 'loading'; bar.style.transform = `scaleX(${player.progress})`
   note.textContent = !gpu ? 'Ta przeglądarka nie ma WebGPU. Potrzebny jest iOS 26 lub nowszy.' : phase === 'failed' ? player.failure : phase === 'loading' ? `${Math.round(player.progress * 100)}%`
     : phase === 'ready' ? (player.waiting ? 'Przygotowuję głos…' : `Zapas: ${time(player.ahead)}`) : 'Model pobiera się z Hugging Face. Tekst nie opuszcza telefonu.'
@@ -92,10 +105,11 @@ function draw() {
 
 main.onclick = () => { if (player.phase === 'ready') player.toggle(); else { void navigator.storage?.persist?.(); player.load() } }
 select.onchange = open
+mode.onchange = () => player.passes(Number(mode.value))
 speed.onchange = () => player.rate(Number(speed.value))
 jump.onclick = () => { touched = Date.now(); report.scrollIntoView({ block: 'center' }) }
 copy.onclick = async () => { await navigator.clipboard.writeText(results()); copy.textContent = 'Skopiowano'; setTimeout(() => { copy.textContent = 'Kopiuj wyniki' }, 1500) }
-wipe.onclick = () => { if (confirm('Usunąć pobrany głos? Zwolni się ok. 240 MB, a przy następnej próbie trzeba będzie go pobrać ponownie.')) { store.set('have', null); player.forget() } }
+wipe.onclick = () => { if (confirm('Usunąć pobrany głos? Przy następnej próbie trzeba będzie go pobrać ponownie.')) { store.set('have', null); player.forget() } }
 for (const e of ['touchmove', 'wheel'] as const) addEventListener(e, () => { touched = Date.now() }, { passive: true })
 ;(function frame() { if (player.playing) player.follow(); requestAnimationFrame(frame) })()
 Object.assign(window, { player })

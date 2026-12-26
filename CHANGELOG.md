@@ -1,5 +1,10 @@
 # Zmiany
 
+## 1.0.6 (2026-12-26)
+- Próba lektora: tryb oszczędny (4 przebiegi zamiast 8), domyślny. Tryb dokładny zostaje do wyboru.
+- Próba lektora: po zebraniu 2 minut zapasu telefon tworzy mowę z przerwami, żeby mniej się grzać. Na pauzie nie pracuje.
+- Próba lektora: wyniki pokazują szybkość i pracę układu graficznego co 5 minut, a polski tekst starcza na ok. pół godziny.
+
 ## 1.0.5 (2026-12-26)
 - Próba lektora: utrata karty graficznej w trakcie zdania nie powoduje już jego pominięcia.
 - Próba lektora: po trzech takich utratach z rzędu strona się zatrzymuje i mówi dlaczego, zamiast ładować głos w kółko.

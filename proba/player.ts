@@ -7,9 +7,13 @@ import type { FromWorker, ToWorker } from './worker.ts'
 const AHEAD = 600
 /** Seconds needed before sound starts when generation is barely faster than speech; a fast phone starts at once. */
 const CUSHION = 12
+/** With this much speech ready, work slows down to a pace only slightly above listening: short rests keep the phone cooler than one long burst. */
+const COMFORT = 120
+const GROWTH = 1.15
 export type Phase = 'idle' | 'loading' | 'ready' | 'failed'
 export interface Lock { away: number; played: number; made: number; ahead: number }
-export interface Stats { load: number; first: number; speeds: number[]; stalls: number; lost: number; slowest: number; locks: Lock[]; net: number; f16: boolean; gpu: string; errors: string[] }
+export interface Work { t: number; ms: number; seconds: number }
+export interface Stats { listened: number; work: Work[]; load: number; first: number; speeds: number[]; stalls: number; lost: number; slowest: number; locks: Lock[]; net: number; f16: boolean; gpu: string; errors: string[] }
 
 /** Generates speech in a worker, sentence by sentence, and plays it through one media element, which iOS keeps alive on the lock screen. */
 export class Player {
@@ -20,7 +24,8 @@ export class Player {
   playing = false
   waiting = false
   current = 0
-  stats: Stats = { load: 0, first: 0, speeds: [], stalls: 0, lost: 0, slowest: 0, locks: [], net: 0, f16: false, gpu: '', errors: [] }
+  steps = 4
+  stats: Stats = { listened: 0, work: [], load: 0, first: 0, speeds: [], stalls: 0, lost: 0, slowest: 0, locks: [], net: 0, f16: false, gpu: '', errors: [] }
   private worker: Worker | null = null
   private pieces: Piece[] = []
   private voice!: Voice
@@ -37,12 +42,15 @@ export class Player {
   private made = 0
   /** Losses of the graphics card in a row, on a visible page, without a single finished sentence. */
   private misses = 0
+  private restUntil = 0
+  private wake = 0
+  private ticked = 0
 
   constructor(private changed: () => void) {
     const a = this.audio
     a.preload = 'auto'; a.setAttribute('playsinline', '')
     a.addEventListener('ended', () => { if (this.line.length) { this.heard += a.duration || 0; this.next(this.line.at(-1)!.i + 1) } })
-    a.addEventListener('timeupdate', () => this.follow())
+    a.addEventListener('timeupdate', () => { this.tick(); this.follow() })
     // Pausing from the lock screen or by another app arrives here without a tap on the page.
     a.addEventListener('pause', () => { if (!a.ended && this.playing && !this.waiting && this.line.length) { this.playing = false; this.changed() } })
     a.addEventListener('play', () => { if (this.line.length && !this.playing) { this.playing = true; this.changed() } })
@@ -92,6 +100,8 @@ export class Player {
       if (m.key === this.key) {
         const seconds = m.pcm.length / RATE, speed = seconds / (m.ms / 1000)
         this.clips.set(m.id, m.pcm); this.made++; this.misses = 0
+        s.work.push({ t: s.listened, ms: m.ms, seconds })
+        this.restUntil = performance.now() + Math.min(20000, seconds * 1000 / GROWTH / this.audio.playbackRate - m.ms)
         s.speeds.push(speed); s.slowest = s.slowest ? Math.min(s.slowest, speed) : speed
         if (this.waiting && this.enough) this.next(this.current)
       }
@@ -112,9 +122,14 @@ export class Player {
   /** Requests the next missing piece, the one closest to the listener first. */
   private feed() {
     if (this.phase !== 'ready' || this.busy >= 0 || !this.pieces.length || this.ahead > AHEAD) return
+    if (this.ahead >= COMFORT) {
+      if (!this.playing) return
+      const rest = this.restUntil - performance.now()
+      if (rest > 0) { clearTimeout(this.wake); this.wake = window.setTimeout(() => this.feed(), rest); return }
+    }
     for (let i = this.current; i < this.pieces.length; i++) if (!this.clips.has(i) && !this.bad.has(i)) {
       this.busy = i
-      return this.send({ type: 'speak', id: i, key: this.key, text: this.pieces[i].text, voice: this.voice })
+      return this.send({ type: 'speak', id: i, key: this.key, text: this.pieces[i].text, voice: this.voice, steps: this.steps })
     }
   }
 
@@ -123,6 +138,15 @@ export class Player {
     this.key++; this.pieces = pieces; this.voice = voice; this.clips.clear(); this.bad.clear(); this.current = 0
     if ('mediaSession' in navigator) navigator.mediaSession.metadata = new MediaMetadata({ title, artist: author, artwork: [{ src: '../icon-512.png', sizes: '512x512', type: 'image/png' }] })
     this.feed(); this.changed()
+  }
+
+  /** Fewer passes mean less work for the phone. Speech made so far is dropped, so the difference is heard at once. */
+  passes(steps: number) {
+    const { playing, current } = this
+    this.stop(); this.key++; this.steps = steps; this.clips.clear(); this.bad.clear(); this.stats.work = []; this.stats.speeds = []; this.stats.slowest = 0
+    this.current = current
+    if (playing) this.seek(current); else this.feed()
+    this.changed()
   }
 
   play() {
@@ -179,6 +203,12 @@ export class Player {
     this.audio.src = this.link(wav(parts))
     void this.audio.play().then(() => { if (this.asked) { this.stats.first ||= (performance.now() - this.asked) / 1000; this.asked = 0; this.changed() } }).catch((e) => { if (e?.name === 'NotAllowedError') { this.playing = false; this.changed() } })
     this.feed(); this.changed()
+  }
+  /** Counts real listening time, without pauses and jumps. */
+  private tick() {
+    const now = performance.now(), d = (now - this.ticked) / 1000
+    this.ticked = now
+    if (this.playing && !this.waiting && d < 5) this.stats.listened += d
   }
   /** Moves the marked sentence along with the sound. */
   follow() {

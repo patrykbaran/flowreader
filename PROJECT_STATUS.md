@@ -23,8 +23,8 @@ Biblioteka, import EPUB i TXT, trzy tryby, wspólna pozycja, profile, wyszukiwan
 Komputer testowy to Mac z procesorem Intel i9. Czasy na telefonie będą inne.
 
 ## Testy z 25 grudnia 2026
-- Jednostkowe: 43 z 43 (stan z 26 grudnia, wersja 1.0.5).
-- WebKit na macOS: 30 z 30, w tym pięć prawdziwych książek, praca offline przy wyłączonym serwerze, nagłe zamknięcie, złośliwy EPUB, bomba ZIP, DRM i odtworzenie kopii.
+- Jednostkowe: 43 z 43 (stan z 26 grudnia, wersja 1.0.6).
+- WebKit na macOS: 31 z 31, w tym pięć prawdziwych książek, praca offline przy wyłączonym serwerze, nagłe zamknięcie, złośliwy EPUB, bomba ZIP, DRM i odtworzenie kopii.
 - WebKit iOS w symulatorze iPhone'a 17 Pro: wszystkie sprawdzenia skryptu. Ręcznie: biblioteka, przesunięcie strony, paski, profile, arkusz wyglądu.
 
 - Opublikowana wersja w WebKicie na macOS: import, otwarcie książki bez sieci, brak obcych połączeń (`tests/live.mjs`).
@@ -36,7 +36,10 @@ Komputer testowy to Mac z procesorem Intel i9. Czasy na telefonie będą inne.
 - Kontrola Whisperem small: polski głos męski, 14 fragmentów, bez pominiętych słów (różnice to pisownia Whispera). Angielski kobiecy: 4 fragmenty, 113 słów, 0 błędów. Polski kobiecy (przeniesiony z angielskiego) zgubił 2 słowa w 8 fragmentach. Angielski męski niesprawdzony.
 - Chromium i WebKit na macOS: ładowanie, czytanie i bufor działają. Radeon Pro 5500M generuje ok. 0,7× tempa odsłuchu; 97% czasu to praca karty graficznej.
 - Karta Intela UHD jest za wolna: system przerywa jej pracę, zanim powstanie pierwsze zdanie. Sprawdzone na niej: zdanie nie jest pomijane, a strona po trzeciej próbie się zatrzymuje.
-- Symulator iOS na tym Macu nie udostępnia karty graficznej. Szybkość, zablokowany ekran, pamięć i bateria czekają na próbę na iPhonie.
+- Symulator iOS na tym Macu nie udostępnia karty graficznej.
+- iPhone użytkownika (Safari, 12 fragmentów): mediana 0,9× odsłuchu, uruchomienie 13,3 s, 1 przerwa. W dłuższym odsłuchu zapas utrzymywał się w okolicach minuty, ale po 2–3 minutach telefon wyraźnie się nagrzewał. Zablokowany ekran i bateria niezmierzone.
+- Koszt (Radeon, fragment ok. 15 s): wczytanie próbki głosu 1,5 s, każdy z 8 przebiegów 0,86 s, dwie poprawki po 0,9 s, dekoder 0,1 s. Przy 8, 4 i 3 przebiegach wychodzi 0,98×, 1,55× i 1,82×. Dłuższe fragmenty nie przyspieszają, a ok. 370 znaków naraz gubiło słowa także przy 8 przebiegach, więc limit 260 znaków zostaje. Próbka: 83 słowa, polski głos męski.
+- 4 przebiegi kontra 8 (Whisper small): polski męski, 19 fragmentów, 279 słów, 28 i 31 różnic, głównie pisownia; angielski kobiecy przy 4 przebiegach 201 słów, 0 różnic. Decyzja użytkownika: lektor ma działać na telefonie, bez Maca. Warunek wbudowania: telefon nie przegrzewa się po 20–30 minutach.
 
 ## Niesprawdzone
 Wymaga fizycznego telefonu albo osobnej próby na iOS:

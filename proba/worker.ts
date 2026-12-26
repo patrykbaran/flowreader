@@ -7,7 +7,7 @@ import { language as english } from 'verbalis/en'
 import { language as polish } from 'verbalis/pl'
 import { toPcm } from './wav.ts'
 
-export type ToWorker = { type: 'load' } | { type: 'speak'; id: number; key: number; text: string; voice: Voice } | { type: 'forget' }
+export type ToWorker = { type: 'load' } | { type: 'speak'; id: number; key: number; text: string; voice: Voice; steps: number } | { type: 'forget' }
 export type FromWorker =
   | { type: 'progress'; done: number; total: number } | { type: 'net'; bytes: number }
   | { type: 'ready'; ms: number; f16: boolean; gpu: string } | { type: 'clip'; id: number; key: number; pcm: Int16Array; ms: number }
@@ -38,7 +38,7 @@ self.onmessage = async ({ data: m }: MessageEvent<ToWorker>) => {
   if (m.type === 'load') return void load().catch((e) => post({ type: 'error', at: 'load', message: String(e?.message ?? e) }))
   if (m.type === 'forget') { await (await createOpfsCache('lektor-proba'))?.clear(); return post({ type: 'forgotten' }) }
   try {
-    const t = performance.now(), pcm = toPcm(await tts!.synthesize(m.text.trim(), m.voice))
+    const t = performance.now(), pcm = toPcm(await tts!.synthesize(m.text.trim(), m.voice, { steps: m.steps }))
     post({ type: 'clip', id: m.id, key: m.key, pcm, ms: performance.now() - t }, [pcm.buffer])
   } catch (e) {
     // A lost card fails the sentence first and reports itself a moment later; the sentence is fine and must not be skipped.
