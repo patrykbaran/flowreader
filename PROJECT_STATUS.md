@@ -23,8 +23,8 @@ Biblioteka, import EPUB i TXT, trzy tryby, wspólna pozycja, profile, wyszukiwan
 Komputer testowy to Mac z procesorem Intel i9. Czasy na telefonie będą inne.
 
 ## Testy z 25 grudnia 2026
-- Jednostkowe: 43 z 43 (stan z 26 grudnia, wersja 1.0.4).
-- WebKit na macOS: 29 z 29, w tym pięć prawdziwych książek, praca offline przy wyłączonym serwerze, nagłe zamknięcie, złośliwy EPUB, bomba ZIP, DRM i odtworzenie kopii.
+- Jednostkowe: 43 z 43 (stan z 26 grudnia, wersja 1.0.5).
+- WebKit na macOS: 30 z 30, w tym pięć prawdziwych książek, praca offline przy wyłączonym serwerze, nagłe zamknięcie, złośliwy EPUB, bomba ZIP, DRM i odtworzenie kopii.
 - WebKit iOS w symulatorze iPhone'a 17 Pro: wszystkie sprawdzenia skryptu. Ręcznie: biblioteka, przesunięcie strony, paski, profile, arkusz wyglądu.
 
 - Opublikowana wersja w WebKicie na macOS: import, otwarcie książki bez sieci, brak obcych połączeń (`tests/live.mjs`).
@@ -35,6 +35,7 @@ Komputer testowy to Mac z procesorem Intel i9. Czasy na telefonie będą inne.
 ## Próba lektora (`proba/`, 26 grudnia)
 - Kontrola Whisperem small: polski głos męski, 14 fragmentów, bez pominiętych słów (różnice to pisownia Whispera). Angielski kobiecy: 4 fragmenty, 113 słów, 0 błędów. Polski kobiecy (przeniesiony z angielskiego) zgubił 2 słowa w 8 fragmentach. Angielski męski niesprawdzony.
 - Chromium i WebKit na macOS: ładowanie, czytanie i bufor działają. Radeon Pro 5500M generuje ok. 0,7× tempa odsłuchu; 97% czasu to praca karty graficznej.
+- Karta Intela UHD jest za wolna: system przerywa jej pracę, zanim powstanie pierwsze zdanie. Sprawdzone na niej: zdanie nie jest pomijane, a strona po trzeciej próbie się zatrzymuje.
 - Symulator iOS na tym Macu nie udostępnia karty graficznej. Szybkość, zablokowany ekran, pamięć i bateria czekają na próbę na iPhonie.
 
 ## Niesprawdzone

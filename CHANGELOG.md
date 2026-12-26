@@ -1,5 +1,10 @@
 # Zmiany
 
+## 1.0.5 (2026-12-26)
+- Próba lektora: utrata karty graficznej w trakcie zdania nie powoduje już jego pominięcia.
+- Próba lektora: po trzech takich utratach z rzędu strona się zatrzymuje i mówi dlaczego, zamiast ładować głos w kółko.
+- Próba lektora: na komputerze z dwiema kartami wybierana jest szybsza.
+
 ## 1.0.4 (2026-12-26)
 - Próba lektora AI na osobnej stronie `lektor/`. Czytnik działa bez zmian i nadal nie łączy się z siecią.
 - Tryb offline czytnika nie przechwytuje już innych stron w tym samym folderze.

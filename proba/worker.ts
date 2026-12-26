@@ -16,12 +16,14 @@ export type FromWorker =
 const post = (m: FromWorker, move: Transferable[] = []) => self.postMessage(m, { transfer: move })
 const spoken = { pl: new Verbalizer(polish()), en: new Verbalizer(english()) } as Record<string, Verbalizer>
 let tts: TextToSpeech | null = null
+/** Turns true once the system has taken the graphics card away. */
+let gone: Promise<boolean> = Promise.resolve(false)
 
 async function load() {
   const t = performance.now()
   if (!(await navigator.gpu?.requestAdapter())) throw Error('Ta przeglądarka nie daje dostępu do karty graficznej. Potrzebny jest iPhone z iOS 26 lub nowszym.')
-  const root = await tgpu.init({ device: { optionalFeatures: ['subgroups', 'shader-f16'] } })
-  void root.device.lost.then((i) => post({ type: 'lost', reason: `${i.reason} ${i.message}`.trim() }))
+  const root = await tgpu.init({ adapter: { powerPreference: 'high-performance' }, device: { optionalFeatures: ['subgroups', 'shader-f16'] } })
+  gone = root.device.lost.then((i) => { post({ type: 'lost', reason: `${i.reason} ${i.message}`.trim() }); return true })
   initRunntime(root)
   const cache = await createOpfsCache('lektor-proba')
   let net = 0
@@ -38,5 +40,9 @@ self.onmessage = async ({ data: m }: MessageEvent<ToWorker>) => {
   try {
     const t = performance.now(), pcm = toPcm(await tts!.synthesize(m.text.trim(), m.voice))
     post({ type: 'clip', id: m.id, key: m.key, pcm, ms: performance.now() - t }, [pcm.buffer])
-  } catch (e) { post({ type: 'error', at: 'speak', id: m.id, key: m.key, message: String((e as Error)?.message ?? e) }) }
+  } catch (e) {
+    // A lost card fails the sentence first and reports itself a moment later; the sentence is fine and must not be skipped.
+    if (await Promise.race([gone, new Promise<boolean>((r) => setTimeout(r, 500, false))])) return
+    post({ type: 'error', at: 'speak', id: m.id, key: m.key, message: String((e as Error)?.message ?? e) })
+  }
 }

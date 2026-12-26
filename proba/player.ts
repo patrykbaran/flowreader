@@ -35,6 +35,8 @@ export class Player {
   private heard = 0
   private away: { t: number; heard: number; made: number; ahead: number } | null = null
   private made = 0
+  /** Losses of the graphics card in a row, on a visible page, without a single finished sentence. */
+  private misses = 0
 
   constructor(private changed: () => void) {
     const a = this.audio
@@ -89,7 +91,7 @@ export class Player {
       this.busy = -1
       if (m.key === this.key) {
         const seconds = m.pcm.length / RATE, speed = seconds / (m.ms / 1000)
-        this.clips.set(m.id, m.pcm); this.made++
+        this.clips.set(m.id, m.pcm); this.made++; this.misses = 0
         s.speeds.push(speed); s.slowest = s.slowest ? Math.min(s.slowest, speed) : speed
         if (this.waiting && this.enough) this.next(this.current)
       }
@@ -98,7 +100,11 @@ export class Player {
       if (s.errors.length < 8) s.errors.push(m.message.slice(0, 160))
       if (m.at === 'load') { this.phase = 'failed'; this.failure = m.message }
       else { this.busy = -1; if (m.key === this.key) this.bad.add(m.id!); if (this.waiting) this.next(this.current); this.feed() }
-    } else if (m.type === 'lost') { s.lost++; this.phase = 'idle'; if (!document.hidden) this.load() }
+    } else if (m.type === 'lost') {
+      s.lost++; this.phase = 'idle'; this.busy = -1
+      if (!document.hidden && ++this.misses >= 3) { this.pause(); this.misses = 0; this.phase = 'failed'; this.failure = 'Karta graficzna nie nadąża z tworzeniem głosu.' }
+      else if (!document.hidden) this.load()
+    }
     else if (m.type === 'forgotten') { this.worker?.terminate(); this.worker = null; this.phase = 'idle'; this.progress = 0 }
     this.changed()
   }
