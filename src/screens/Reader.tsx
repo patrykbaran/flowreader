@@ -8,11 +8,13 @@ import { search, type Hit } from '../reader/search'
 import { useLive } from '../ui/hooks'
 import { confirm, Group, Icon, IconButton, prompt, Row, Segmented, Sheet, Slider, toast } from '../ui/kit'
 import { ProfileList } from './Profiles'
-import { AutoPane, ClassicPane, RsvpPane, TextPane, ThemePane, WakePane } from './SettingsEditor'
+import { AutoPane, ClassicPane, RsvpPane, TextPane, ThemePane, VoicePane, WakePane } from './SettingsEditor'
+import { VoiceSheet } from './Voice'
 
 const time = (min: number) => (min < 1 ? 'poniżej minuty' : min < 60 ? `${Math.round(min)} min` : `${Math.floor(min / 60)} godz. ${Math.round(min % 60)} min`)
 const pct = (f: number) => (f * 100).toLocaleString('pl', { maximumFractionDigits: f < 0.1 ? 1 : 0 }) + '%'
 type SheetName = 'toc' | 'look' | 'profiles' | null
+const modeName = { classic: 'Klasyczny', auto: 'Autoscroll', rsvp: 'RSVP', voice: 'Lektor' }
 
 export function Reader({ id, app, onClose }: { id: string; app: AppSettings; onClose: () => void }) {
   const [data, setData] = useState<{ book: Book; profiles: Profile[]; state?: BookState } | null>(null)
@@ -31,10 +33,11 @@ function Open({ book, profiles: initial, state, app, onClose }: { book: Book; pr
   const [c, setC] = useState<ReaderController | null>(null)
   const [note, setNote] = useState<{ text: string; at: Position } | null>(null)
   const [ann, setAnn] = useState<Annotation | null>(null)
+  const [key, setKey] = useState(false)
   useEffect(() => {
     const x = new ReaderController(root.current!, host.current!, book, initial, state, app.defaultProfile, {
       external: (url) => void confirm('Otworzyć stronę w przeglądarce?', url, 'Otwórz').then((ok) => { if (ok) open(url, '_blank', 'noopener,noreferrer') }),
-      note: (text, at) => setNote({ text, at }), annotation: setAnn,
+      note: (text, at) => setNote({ text, at }), annotation: setAnn, needKey: () => setKey(true),
     })
     setC(x)
     if (import.meta.env.DEV || location.hostname.endsWith('.test')) (window as unknown as { reader: unknown }).reader = x
@@ -45,6 +48,7 @@ function Open({ book, profiles: initial, state, app, onClose }: { book: Book; pr
     <div className="reader" ref={root}>
       <div className="host" ref={host} />
       {c && <Chrome c={c} app={app} onClose={onClose} note={note} setNote={setNote} ann={ann} setAnn={setAnn} />}
+      {c && key && <VoiceSheet onClose={() => setKey(false)} onReady={() => c.play()} />}
     </div>
   )
 }
@@ -65,7 +69,7 @@ function Chrome({ c, app, onClose, note, setNote, ann, setAnn }: { c: ReaderCont
     {paged && st.footer !== 'none' && s.page && <div className={`r-foot${show ? ' hide' : ''}`}>{st.footer === 'progress' ? pct(s.frac) : pagesLeft(c.book, s)}</div>}
     {s.mode === 'rsvp' && !s.playing && s.context && <div className="ctx">{st.context && <p>{s.context.before}<b>{s.context.now}</b>{s.context.after}</p>}</div>}
     {s.mode !== 'classic' && s.playing && <div className="thin"><i style={{ width: `${s.frac * 100}%` }} /></div>}
-    <div className={`hud${s.hud ? ' on' : ''}`} role="status">{s.hud}</div>
+    <div className={`hud${s.hud || s.voice.status ? ' on' : ''}`} role="status">{s.hud || s.voice.status}</div>
 
     <header className={`bar-top${show ? ' on' : ''}`} inert={!show}>
       <IconButton icon="back" label="Wróć do biblioteki" onClick={onClose} />
@@ -78,7 +82,7 @@ function Chrome({ c, app, onClose, note, setNote, ann, setAnn }: { c: ReaderCont
     <footer className={`bar-bottom${show ? ' on' : ''}`} inert={!show}>
       {s.mode !== 'classic' && <Transport c={c} s={s} />}
       <Scrubber c={c} s={s} />
-      <Segmented<Mode> label="Tryb czytania" value={s.mode} options={[['classic', 'Klasyczny'], ['auto', 'Autoscroll'], ['rsvp', 'RSVP']]} onChange={(m) => void c.setMode(m)} />
+      <Segmented<Mode> label="Tryb czytania" value={s.mode} options={Object.entries(modeName) as [Mode, string][]} onChange={(m) => void c.setMode(m)} />
       <div className="tools">
         <button className="prof" onClick={() => open('profiles')}><span>{s.profile.name}</span>{s.dirty && <small>zmieniony</small>}<Icon name="down" size={14} w={2.2} /></button>
         <button className="icon-btn" aria-label="Wygląd i ustawienia" onClick={() => open('look')}><Icon name="aa" /></button>
@@ -113,20 +117,21 @@ function pagesLeft(b: Book, s: Snapshot) {
   return left === 0 ? 'Ostatnia strona rozdziału' : `Do końca rozdziału: ${left} ${left === 1 ? 'strona' : left % 10 >= 2 && left % 10 <= 4 && (left % 100 < 12 || left % 100 > 14) ? 'strony' : 'stron'}`
 }
 
+const hinted = () => { try { return !!localStorage.getItem('lektor-dotyk') } catch { return true } }
 function Transport({ c, s }: { c: ReaderController; s: Snapshot }) {
-  const k = c.tempoKey, v = s.settings[k], step = k === 'rsvpWpm' ? 10 : 5
+  const k = c.tempoKey, v = s.settings[k], voice = s.mode === 'voice', step = voice ? 0.05 : k === 'rsvpWpm' ? 10 : 5
   const set = (d: number) => c.setTempo(Math.min(limits[k][1], Math.max(limits[k][0], v + d)))
   return <div className="transport">
-    {s.mode === 'rsvp' && <div className="steps">
-      <button aria-label="Akapit wstecz" onClick={() => c.step(-1, 'para')}>Akapit</button><button aria-label="Zdanie wstecz" onClick={() => c.step(-1, 'sentence')}>Zdanie</button><button aria-label="Słowo wstecz" onClick={() => c.step(-1, 'word')}>Słowo</button>
+    {s.mode !== 'auto' && <div className="steps">
+      <button aria-label="Akapit wstecz" onClick={() => c.step(-1, 'para')}>Akapit</button><button aria-label="Zdanie wstecz" onClick={() => c.step(-1, 'sentence')}>Zdanie</button>{!voice && <button aria-label="Słowo wstecz" onClick={() => c.step(-1, 'word')}>Słowo</button>}
       <span>Cofnij o</span>
     </div>}
     <div className="tempo-row">
       <button className="round" aria-label="Wolniej" onClick={() => set(-step)}><Icon name="minus" size={20} /></button>
-      <button className="play" aria-label={s.ended ? 'Koniec książki' : 'Czytaj'} disabled={s.ended} onClick={() => c.toggle()}><Icon name="play" fill size={26} /></button>
+      <button className="play" aria-label={s.ended ? 'Koniec książki' : voice ? 'Słuchaj' : 'Czytaj'} disabled={s.ended} onClick={() => c.toggle()}><Icon name="play" fill size={26} /></button>
       <button className="round" aria-label="Szybciej" onClick={() => set(step)}><Icon name="plus" size={20} /></button>
     </div>
-    <p>{s.ended ? 'Koniec książki' : `${v} słów/min`}</p>
+    <p>{s.voice.failure || (s.ended ? 'Koniec książki' : !voice ? `${v} słów/min` : `Tempo ${v.toLocaleString('pl')}×${hinted() ? '' : ' · dotknij zdania, aby czytać od niego'}`)}</p>
   </div>
 }
 
@@ -143,12 +148,12 @@ function Scrubber({ c, s }: { c: ReaderController; s: Snapshot }) {
 
 function Look({ c, s, onClose }: { c: ReaderController; s: Snapshot; onClose: () => void }) {
   const [tab, setTab] = useState<'text' | 'theme' | 'mode'>(s.mode === 'classic' ? 'text' : 'mode')
-  const p = { value: s.settings, onChange: (d: Parameters<typeof c.update>[0]) => c.update(d), ownFonts: c.book.fonts.length > 0 }
+  const p = { value: s.settings, onChange: (d: Parameters<typeof c.update>[0]) => c.update(d), ownFonts: c.book.fonts.length > 0, english: c.speaksEnglish }
   return <Sheet title="Wygląd" onClose={onClose} className="look" action={s.dirty ? <button className="act" onClick={() => c.revert()}>Przywróć</button> : undefined}
-    head={<div className="head-pad"><Segmented label="Ustawienia" value={tab} options={[['text', 'Tekst'], ['theme', 'Motyw'], ['mode', s.mode === 'classic' ? 'Klasyczny' : s.mode === 'auto' ? 'Autoscroll' : 'RSVP']]} onChange={setTab} /></div>}>
+    head={<div className="head-pad"><Segmented label="Ustawienia" value={tab} options={[['text', 'Tekst'], ['theme', 'Motyw'], ['mode', modeName[s.mode]]]} onChange={setTab} /></div>}>
     {tab === 'text' && <TextPane {...p} />}
     {tab === 'theme' && <ThemePane {...p} />}
-    {tab === 'mode' && <>{s.mode === 'classic' ? <ClassicPane {...p} /> : s.mode === 'auto' ? <AutoPane {...p} /> : <RsvpPane {...p} />}<WakePane {...p} /></>}
+    {tab === 'mode' && <>{s.mode === 'classic' ? <ClassicPane {...p} /> : s.mode === 'auto' ? <AutoPane {...p} /> : s.mode === 'voice' ? <VoicePane {...p} /> : <RsvpPane {...p} />}{s.mode !== 'voice' && <WakePane {...p} />}</>}
   </Sheet>
 }
 

@@ -11,7 +11,7 @@ Symulator i testy automatyczne nie odtwarzają dotyku, odświeżania 120 Hz, blo
 ## 2. Offline i trwałość
 - [ ] Import EPUB z aplikacji Pliki; okładka, tytuł i autor się zgadzają.
 - [ ] Tryb samolotowy, aplikacja zamknięta i otwarta: biblioteka i książka działają.
-- [ ] Zamknięcie gestem w trakcie czytania, każdego z trzech trybów: powrót w to samo miejsce.
+- [ ] Zamknięcie gestem w trakcie czytania, każdego z czterech trybów: powrót w to samo miejsce.
 - [ ] Restart telefonu: książki i pozycje są na miejscu.
 - [ ] Kopia zapasowa zapisuje się przez arkusz udostępniania do Plików i daje się wczytać.
 
@@ -37,11 +37,20 @@ Symulator i testy automatyczne nie odtwarzają dotyku, odświeżania 120 Hz, blo
 - [ ] Przejście do innej aplikacji i blokada ekranu zatrzymują odtwarzanie.
 - [ ] Cofanie o słowo, zdanie i akapit trafia tam, gdzie trzeba.
 
-## 6. Profile
+## 6. Lektor
+- [ ] Aplikacja z ikony: klucz daje się wkleić, a pierwsze zdanie słychać po 1–3 sekundach.
+- [ ] Zablokowany ekran przez 10 minut: czyta dalej, a po odblokowaniu tekst jest we właściwym miejscu.
+- [ ] Ekran blokady pokazuje okładkę i rozdział, a przyciski pauzy i cofania działają. To samo ze słuchawek.
+- [ ] Podświetlone jest zawsze tylko jedno zdanie.
+- [ ] Rozmowa telefoniczna zatrzymuje Lektora i nie gubi miejsca.
+- [ ] Tryb samolotowy: usłyszany fragment czyta się jeszcze raz.
+- [ ] 30 minut słuchania: bateria (zapisz % przed i po) i temperatura.
+
+## 7. Profile
 - [ ] Zmiana profilu w trakcie czytania nie zmienia miejsca i nie pokazuje ładowania.
 - [ ] Zmiana tymczasowa, zapis do profilu i nowy profil działają zgodnie z nazwą.
 
-## 7. Wygoda
+## 8. Wygoda
 - [ ] 30 minut czytania w ulubionym profilu: oczy, chwyt jedną ręką, temperatura, bateria (zapisz % przed i po).
 - [ ] Przełączniki, suwaki i arkusze wyglądają i reagują jak w iOS.
 - [ ] Duża książka (np. „Wojna i pokój”) otwiera się bez przeładowania aplikacji.

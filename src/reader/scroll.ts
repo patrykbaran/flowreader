@@ -134,6 +134,24 @@ export class ScrollView {
     await this.fill()
   }
 
+  /** Is any part of the text between p and end on the screen? */
+  shows(p: Position, end: number) {
+    const d = this.items.find((x) => x.i === p.s)
+    return !!d?.complete && d.rectOf(Math.max(p.o, end - 1)).bottom > 0 && d.rectOf(p.o).top < this.m.height
+  }
+  /** Keeps the sentence being heard in the upper part of the screen. Moves only when it has to, so the text mostly rests. */
+  follow(p: Position, end: number, animate: boolean) {
+    const d = this.items.find((x) => x.i === p.s)
+    this.pos = p
+    if (!d?.complete) { void this.go(p); return }
+    const top = d.rectOf(p.o).top, bottom = d.rectOf(Math.max(p.o, end - 1)).bottom, H = this.m.height
+    if (top >= this.m.top && bottom <= H * 0.62) return
+    if (!animate || Math.abs(top - this.anchor) > 1.5 * H) { void this.go(p); return }
+    this.intent = false; this.expected = -1
+    this.el.scrollTo({ top: Math.max(0, this.el.scrollTop + top - this.anchor), behavior: 'smooth' })
+    clearTimeout(this.timer); this.timer = window.setTimeout(() => void this.fill(), 700)
+  }
+
   /** Position of the first line whose bottom is below y (screen px). */
   at(y: number): Position | null {
     for (const d of this.items) {

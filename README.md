@@ -1,6 +1,6 @@
 # FlowReader
 
-Prywatny czytnik EPUB i TXT na iPhone'a. Trzy tryby (klasyczny, autoscroll, RSVP) dzielą jedną pozycję w książce. Wszystko działa offline, a książki nie opuszczają telefonu.
+Prywatny czytnik EPUB i TXT na iPhone'a. Cztery tryby (klasyczny, autoscroll, RSVP, Lektor) dzielą jedną pozycję w książce. Czytanie działa offline, a książki zostają w telefonie. Wyjątkiem jest Lektor: zdania, których słuchasz, trafiają do Google, żeby zamienić je na mowę.
 
 **Aplikacja:** https://patrykbaran.github.io/flowreader/
 
@@ -41,6 +41,15 @@ Aktualizacja pobiera się w tle, a aplikacja sama proponuje przejście na nową 
 
 ## Kopia zapasowa
 *Ustawienia → Kopia zapasowa* zapisuje jeden plik z książkami, pozycjami, notatkami, profilami i statystykami. Rób ją co jakiś czas: usunięcie ikony z ekranu początkowego kasuje dane.
+
+## Lektor
+Czyta po polsku i angielsku głosem Google Chirp 3 HD. Potrzebuje internetu i własnego klucza:
+1. W [Google Cloud](https://console.cloud.google.com) utwórz projekt z kontem rozliczeniowym i włącz **Cloud Text-to-Speech API**.
+2. *Interfejsy API i usługi → Dane logowania → Utwórz klucz interfejsu API*.
+3. Ogranicz klucz do tego API i do strony `https://patrykbaran.github.io/*`.
+4. Wklej go w aplikacji: *Ustawienia → Lektor*. Aplikacja z ikony i karta w Safari mają osobne dane, więc każda potrzebuje klucza osobno.
+
+Google daje za darmo milion znaków miesięcznie, potem liczy 30 USD za milion. Aplikacja liczy znaki i zatrzymuje Lektora na 900 tys., czyli po ok. 14 godzinach nowego tekstu. Licznik obejmuje tylko to urządzenie i tę aplikację. Usłyszane fragmenty zostają w telefonie i ponownie nic nie kosztują, także offline.
 
 ## Testy
 ```bash

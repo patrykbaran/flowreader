@@ -2,6 +2,7 @@ import { changed, db, patch, uid } from '../core/db'
 import { chapterEnd, CTX, flushPositions, fraction, healPosition, loadPosition, savePosition, tocIndex, wordsAt, compare } from '../core/position'
 import type { Annotation, Book, BookState, Mode, Position, Profile, ReadingSettings } from '../core/types'
 import { cleanSettings, diff, saveProfile } from '../data/profiles'
+import { speak, speechKey } from '../data/speech'
 import { paces, SessionTracker } from '../data/sessions'
 import { AutoScroll } from './autoscroll'
 import { Content } from './content'
@@ -9,7 +10,9 @@ import { PagedView, type Metrics } from './paged'
 import { RsvpEngine } from './rsvp'
 import { RsvpView } from './rsvpview'
 import { ScrollView } from './scroll'
+import { speechLanguage } from './speechplan'
 import { applyTypography, colors, fullDensity, isDark, layoutKeys } from './typography'
+import { VoiceEngine } from './voice'
 import { keepAwake } from './wake'
 
 export interface Snapshot {
@@ -34,8 +37,10 @@ export interface Snapshot {
   context: { before: string; now: string; after: string } | null
   hud: string
   back: Position | null
+  /** What the narrator is waiting for, and why it cannot go on. */
+  voice: { status: string; failure: string }
 }
-export interface Hooks { external(url: string): void; note(html: string, at: Position): void; annotation(a: Annotation): void }
+export interface Hooks { needKey(): void; external(url: string): void; note(html: string, at: Position): void; annotation(a: Annotation): void }
 
 export class ReaderController {
   readonly book: Book
@@ -46,6 +51,12 @@ export class ReaderController {
   private view: PagedView | ScrollView | RsvpView | null = null
   private auto: AutoScroll | null = null
   private rsvp: RsvpEngine | null = null
+  private voice: VoiceEngine | null = null
+  private language: 'pl' | 'en' | null = null
+  /** The sentence being heard. */
+  private said: { s: number; o: number; end: number } | null = null
+  private touched = 0
+  private art = ''
   private snap: Snapshot
   private subs = new Set<() => void>()
   private profiles: Profile[]
@@ -75,10 +86,10 @@ export class ReaderController {
     const same = state?.profileId === profile.id
     const settings = cleanSettings({ ...profile.settings, ...(same ? state!.draft : {}) })
     const mode = same ? state!.mode : profile.settings.mode
-    this.pace = { classic: 230, auto: settings.autoWpm, rsvp: settings.rsvpWpm * 0.8 }
+    this.pace = { classic: 230, auto: settings.autoWpm, rsvp: settings.rsvpWpm * 0.8, voice: 150 }
     this.snap = {
       ready: false, mode, playing: false, ended: false, chrome: false, settings, profile, dirty: Object.keys(diff(profile.settings, settings)).length > 0, pos: { s: 0, o: 0 }, frac: 0,
-      chapter: '', chapterLeft: 0, bookLeft: 0, page: null, annotations: [], bookmarked: false, selection: null, context: null, hud: '', back: null,
+      chapter: '', chapterLeft: 0, bookLeft: 0, page: null, annotations: [], bookmarked: false, selection: null, context: null, hud: '', back: null, voice: { status: '', failure: '' },
     }
     document.adoptedStyleSheets = [...document.adoptedStyleSheets, this.style, this.ink]
     this.listen()
@@ -101,6 +112,7 @@ export class ReaderController {
     const mid = this.book.sections.reduce((b, x, i, a) => (x.chars > a[b].chars ? i : b), 0)
     const typical = await this.content.section(mid)
     this.sample = typical.text.slice(200, 900)
+    this.language = speechLanguage(typical.text.slice(0, 6000), this.book.language)
     this.perParagraph = typical.text.length / Math.max(1, typical.blocks.length)
     this.set({ annotations: ann.sort(compare), pos })
     this.style.replaceSync(this.book.css)
@@ -121,9 +133,10 @@ export class ReaderController {
     this.content.destroy()
     this.cleanup.forEach((f) => f())
     keepAwake(false)
-    for (const h of ['fr-hl', 'fr-hit', 'fr-now']) CSS.highlights?.delete(h)
+    for (const h of ['fr-hl', 'fr-hit', 'fr-now', 'fr-say']) CSS.highlights?.delete(h)
     document.adoptedStyleSheets = document.adoptedStyleSheets.filter((x) => x !== this.style && x !== this.ink)
     clearTimeout(this.hudTimer); clearTimeout(this.resumeTimer); clearTimeout(this.resizeTimer)
+    if (this.art) URL.revokeObjectURL(this.art)
   }
   private async saveState() {
     const { profile, settings, mode } = this.snap
@@ -144,16 +157,20 @@ export class ReaderController {
   }
   private anchorFor(m: Metrics) {
     const s = this.snap.settings
-    return this.snap.mode === 'auto' ? Math.round(m.height * (s.focus ? s.focusPos : 0.3)) : m.top + 6
+    const { mode } = this.snap
+    return mode === 'auto' || mode === 'voice' ? Math.round(m.height * (mode === 'auto' && s.focus ? s.focusPos : 0.3)) : m.top + 6
   }
   private own = () => this.snap.settings.font === 'book'
   private dropView() {
     this.auto?.stop(); this.auto = null
     this.rsvp?.destroy(); this.rsvp = null
+    this.dropVoice()
     this.view?.destroy(); this.view = null
   }
+  private dropVoice() { this.voice?.destroy(); this.voice = null; this.said = null; this.paint() }
   private async mount(p: Position) {
     const { mode, settings } = this.snap
+    this.dropVoice()
     const m = this.metrics()
     if (mode === 'rsvp') {
       this.dropView()
@@ -183,6 +200,7 @@ export class ReaderController {
           this.view = v
           await v.open(p, m, anchor)
         }
+        if (mode === 'voice' && !this.dead) await this.openVoice(p)
         if (mode === 'auto' && !this.dead) {
           const v = this.view as ScrollView
           this.auto = new AutoScroll({
@@ -198,6 +216,50 @@ export class ReaderController {
     this.newSession()
     this.root.dataset.mode = mode
     this.refreshPage()
+  }
+  // --- narrator ---
+  private async openVoice(p: Position) {
+    const e = new VoiceEngine({
+      count: this.book.sections.length, load: (s) => this.content.section(s),
+      speak: (x) => { const s = this.snap.settings; return speak(this.book.id, x, { language: this.language === 'pl' ? 'pl-PL' : s.english, name: s.voice }) },
+      onMove: (x, words) => {
+        if (words) this.tracker?.run(0, words)
+        const chapter = this.snap.chapter
+        this.say(x); this.moved({ s: x.s, o: x.o })
+        if (this.snap.chapter !== chapter) void this.cover()
+        this.followVoice()
+      },
+      onTime: (ms) => this.tracker?.run(ms, 0),
+      onState: () => {
+        const status = !e.playing || !e.waiting ? '' : e.retrying ? 'Brak połączenia, próbuję ponownie…' : 'Przygotowuję głos…', v = this.snap.voice
+        if (v.status !== status || v.failure !== e.failure) this.set({ voice: { status, failure: e.failure } })
+        if (e.playing !== this.snap.playing || e.ended !== this.snap.ended) this.onPlaying(e.playing, e.ended)
+      },
+    })
+    this.voice = e
+    e.rate(this.snap.settings.voiceRate)
+    this.set({ voice: { status: '', failure: this.language ? '' : 'Lektor czyta tylko po polsku i po angielsku.' } })
+    await e.open(p)
+    if (this.voice === e && e.piece) this.say(e.piece)
+    void this.cover()
+  }
+  private say(x: { s: number; o: number; end: number }) { this.said = { s: x.s, o: x.o, end: x.end }; this.paint() }
+  /** Lets the reader look around for a moment before the text returns to the voice. */
+  private followVoice() {
+    const v = this.view, x = this.said
+    if (!(v instanceof ScrollView) || !x || document.hidden || Date.now() - this.touched < 4000 || !v.atRest) return
+    v.follow({ s: x.s, o: x.o }, x.end, !matchMedia('(prefers-reduced-motion: reduce)').matches)
+  }
+  /** Title and cover for the lock screen. */
+  private async cover() {
+    if (!('mediaSession' in navigator)) return
+    if (!this.art && this.book.hasCover) {
+      const c = await (await db()).get('covers', this.book.id)
+      if (c && !this.dead && !this.art) this.art = URL.createObjectURL(new Blob([c.data], { type: c.type }))
+    }
+    if (!this.voice) return
+    const { title, author } = this.book, chapter = this.snap.chapter
+    navigator.mediaSession.metadata = new MediaMetadata({ title: chapter || title, artist: chapter ? title : author, album: chapter ? author : '', artwork: [this.art ? { src: this.art } : { src: './icon-512.png', sizes: '512x512', type: 'image/png' }] })
   }
   private newSession() {
     void this.tracker?.save()
@@ -226,7 +288,9 @@ export class ReaderController {
   }
   private progress(p: Position) {
     const b = this.book, ti = tocIndex(b, p)
-    const w = wordsAt(b, p), wpm = Math.max(30, this.snap.mode === 'auto' ? this.snap.settings.autoWpm : this.pace[this.snap.mode])
+    const s = this.snap.settings, mode = this.snap.mode
+    // The narrator says about 1000 characters a minute in both languages.
+    const w = wordsAt(b, p), wpm = Math.max(30, mode === 'auto' ? s.autoWpm : mode === 'voice' ? (1000 * s.voiceRate * b.words) / Math.max(1, b.chars) : this.pace[mode])
     const frac = fraction(b, p)
     this.set({ frac, chapter: b.toc[ti]?.title ?? '', chapterLeft: Math.max(0, wordsAt(b, chapterEnd(b, p)) - w) / wpm, bookLeft: Math.max(0, b.words - w) / wpm })
     this.refreshPage()
@@ -251,9 +315,18 @@ export class ReaderController {
   private capture() {
     const v = this.view
     if (this.rsvp?.tokens.length) this.moved(this.rsvp.position)
-    else if (v instanceof ScrollView && this.snap.playing) { const p = v.tick(); if (p) this.moved(p) }
+    else if (this.auto && v instanceof ScrollView && this.snap.playing) { const p = v.tick(); if (p) this.moved(p) }
   }
   private onScrolled(p: Position, settled: boolean) {
+    if (this.snap.mode === 'voice') {
+      this.touched = Date.now()
+      // While the voice speaks, scrolling only looks around. In a pause it picks a new place once the sentence has left the screen.
+      const x = this.said, v = this.view
+      if (this.snap.playing || !settled || (x && v instanceof ScrollView && v.shows(x, x.end))) return
+      this.moved(p)
+      void this.serial(async () => { await this.voice?.open(p); if (this.voice?.piece) this.say(this.voice.piece); this.set({ ended: false }) })
+      return
+    }
     if (this.snap.mode === 'classic') { if (settled) this.tracker?.page(p); if (this.snap.chrome && !settled) this.set({ chrome: false }) }
     this.moved(p)
     if (settled && this.hold === null && this.pendingResume) this.queueResume()
@@ -272,6 +345,7 @@ export class ReaderController {
       this.set({ ended: false, back: remember ? from : null })
       if (this.rsvp) await this.rsvp.open(p)
       else if (v instanceof PagedView || v instanceof ScrollView) await v.go(p)
+      if (this.voice) { await this.voice.open(p); if (this.voice.piece) this.say(this.voice.piece) }
       this.tracker?.start(p)
       this.moved(p)
     })
@@ -291,7 +365,7 @@ export class ReaderController {
       await this.mount(p)
       this.moved(p)
       this.host.classList.remove('swap')
-      if (from !== 'classic' && mode !== 'rsvp') this.mark(p)
+      if (from !== 'classic' && mode !== 'rsvp' && mode !== 'voice') this.mark(p)
       this.syncWake()
     })
     void this.saveState()
@@ -357,6 +431,8 @@ export class ReaderController {
     this.baseline = fullDensity(s, Math.min(680, m.width - 2 * m.margin), this.sample, this.perParagraph)
     this.syncWake()
     if (!old) return
+    if (old.voiceRate !== s.voiceRate) this.voice?.rate(s.voiceRate)
+    if (old.voice !== s.voice || old.english !== s.english) this.voice?.revoice()
     if (this.view instanceof RsvpView) {
       this.view.settings(s)
       if (old.rsvpWords !== s.rsvpWords) this.rsvp?.refresh()
@@ -382,6 +458,11 @@ export class ReaderController {
   // --- playback ---
   private pendingResume = false
   play() {
+    if (this.snap.mode === 'voice') {
+      if (!this.language) return
+      if (!speechKey()) { this.hooks.needKey(); return }
+      this.touched = 0; this.voice?.play(); return
+    }
     if (this.snap.mode === 'rsvp') { this.set({ ended: false }); this.rsvp?.play(); return }
     const v = this.view
     if (!this.auto || !(v instanceof ScrollView) || this.auto.running || v.finished) return
@@ -392,6 +473,7 @@ export class ReaderController {
   halt() {
     this.pendingResume = false; clearTimeout(this.resumeTimer)
     if (this.rsvp?.playing) this.rsvp.pause()
+    this.voice?.pause()
     if (this.auto?.running) this.stopAuto()
   }
   private stopAuto() {
@@ -409,11 +491,20 @@ export class ReaderController {
     if (ended) this.finish()
     this.syncWake()
   }
-  private syncWake() { const w = this.snap.settings.wake; keepAwake(w === 'always' || (w === 'playing' && (this.snap.playing || this.pendingResume))) }
-  step(dir: 1 | -1, unit: 'word' | 'sentence' | 'para') { void this.rsvp?.step(dir, unit).then(() => this.set({ context: this.rsvp?.context() ?? null })) }
-  get tempoKey(): 'autoWpm' | 'rsvpWpm' { return this.snap.mode === 'rsvp' ? 'rsvpWpm' : 'autoWpm' }
+  private syncWake() {
+    const { wake: w, voiceWake } = this.snap.settings
+    if (this.snap.mode === 'voice') keepAwake(voiceWake && this.snap.playing)
+    else keepAwake(w === 'always' || (w === 'playing' && (this.snap.playing || this.pendingResume)))
+  }
+  step(dir: 1 | -1, unit: 'word' | 'sentence' | 'para') {
+    this.set({ ended: false })
+    if (this.voice) { this.touched = 0; void this.voice.step(dir, unit === 'para' ? unit : 'sentence'); return }
+    void this.rsvp?.step(dir, unit).then(() => this.set({ context: this.rsvp?.context() ?? null }))
+  }
+  get speaksEnglish() { return this.language === 'en' }
+  get tempoKey(): 'autoWpm' | 'rsvpWpm' | 'voiceRate' { return this.snap.mode === 'rsvp' ? 'rsvpWpm' : this.snap.mode === 'voice' ? 'voiceRate' : 'autoWpm' }
   setTempo(v: number) {
-    this.update({ [this.tempoKey]: Math.round(v) })
+    this.update({ [this.tempoKey]: this.voice ? Math.round(v * 20) / 20 : Math.round(v) })
     if (!this.snap.chrome) this.hud(`${this.snap.settings[this.tempoKey]} sł./min`)
   }
   private hud(t: string) { this.set({ hud: t }); clearTimeout(this.hudTimer); this.hudTimer = window.setTimeout(() => this.set({ hud: '' }), 900) }
@@ -426,7 +517,8 @@ export class ReaderController {
   private listen() {
     const on = <T extends Event>(t: EventTarget, e: string, f: (e: T) => void, o?: AddEventListenerOptions) => { t.addEventListener(e, f as EventListener, o); this.cleanup.push(() => t.removeEventListener(e, f as EventListener, o)) }
     on<PointerEvent>(this.host, 'pointerdown', (e) => {
-      if (!e.isPrimary || this.snap.mode === 'classic') return
+      if (this.snap.mode === 'voice') this.touched = Date.now()
+      if (!e.isPrimary || this.snap.mode === 'classic' || this.snap.mode === 'voice') return
       const was = this.snap.playing || this.pendingResume
       this.hold = { x: e.clientX, y: e.clientY, wpm: this.snap.settings[this.tempoKey], was, moved: '' }
       // A finger on the text stops it at once, exactly like native momentum scrolling.
@@ -460,7 +552,7 @@ export class ReaderController {
     on(this.host, 'pointercancel', () => { if (this.hold) this.hold.moved ||= 'y'; end() })
     on<MouseEvent>(this.host, 'click', (e) => this.tap(e))
     on(document, 'selectionchange', () => this.readSelection())
-    on(document, 'visibilitychange', () => { if (document.visibilityState === 'hidden') this.background(); else this.tracker?.resume() })
+    on(document, 'visibilitychange', () => { if (document.visibilityState === 'hidden') this.background(); else { this.tracker?.resume(); if (this.snap.playing) this.followVoice() } })
     on(window, 'pagehide', () => this.background())
     const ro = new ResizeObserver(() => { clearTimeout(this.resizeTimer); this.resizeTimer = window.setTimeout(() => { if (this.snap.ready) void this.serial(async () => this.relayout()) }, 60) })
     ro.observe(this.host); this.cleanup.push(() => ro.disconnect())
@@ -468,13 +560,15 @@ export class ReaderController {
     on(mq, 'change', () => void this.applySettings(null))
     on<KeyboardEvent>(window, 'keydown', (e) => {
       if ((e.target as HTMLElement).closest?.('input,textarea,[role=dialog]')) return
-      if (e.key === 'ArrowRight') { if (this.rsvp) this.step(1, 'word'); else this.turn(1) }
-      else if (e.key === 'ArrowLeft') { if (this.rsvp) this.step(-1, 'word'); else this.turn(-1) }
+      if (e.key === 'ArrowRight') { if (this.rsvp || this.voice) this.step(1, 'word'); else this.turn(1) }
+      else if (e.key === 'ArrowLeft') { if (this.rsvp || this.voice) this.step(-1, 'word'); else this.turn(-1) }
       else if (e.key === ' ' && this.snap.mode !== 'classic') { e.preventDefault(); this.toggle() }
     })
   }
   private background() {
-    this.capture(); this.halt()
+    this.capture()
+    // The narrator is the one mode meant for a locked screen.
+    if (!this.voice) this.halt()
     this.tracker?.suspend()
     void this.tracker?.save()
     void flushPositions()
@@ -491,6 +585,7 @@ export class ReaderController {
     if (this.snap.selection) { this.set({ selection: null }); return }
     const a = (e.target as HTMLElement).closest?.<HTMLElement>('a[data-goto],a[data-ext]')
     if (a) { e.preventDefault(); void this.link(a); return }
+    if (this.voice) { this.tapVoice(e); return }
     if (this.snap.mode !== 'classic') { this.tapPlay(); return }
     const hit = this.offsetAt(e.clientX, e.clientY)
     const note = hit && this.snap.annotations.find((x) => x.type === 'highlight' && x.s === hit.s && hit.o >= x.o && hit.o < x.end)
@@ -498,6 +593,18 @@ export class ReaderController {
     const x = e.clientX / this.host.clientWidth
     if (this.snap.settings.tapTurn && this.snap.settings.flow === 'paged' && !this.snap.chrome && (x < 0.24 || x > 0.76)) this.turn(x < 0.5 ? -1 : 1)
     else this.set({ chrome: !this.snap.chrome })
+  }
+  /** A tap stops the voice; the next one starts it from the sentence under the finger. */
+  private tapVoice(e: MouseEvent) {
+    const v = this.voice!, at = this.snap.playing ? null : this.offsetAt(e.clientX, e.clientY)
+    if (!at || !this.language || !speechKey()) { this.toggle(); return }
+    const i = v.find(at)
+    if (i >= 0) { if (i !== v.index) v.seek(i); this.play() } else {
+      // The sound has to start inside the tap; the place follows a moment later.
+      v.prime()
+      void this.serial(async () => { await v.open(at); if (v.piece) this.say(v.piece); this.play() })
+    }
+    try { localStorage.setItem('lektor-dotyk', '1') } catch { /* the hint stays */ }
   }
   private tapPlay() {
     // pointerdown already stopped autoscroll; the tap decides whether it stays stopped.
@@ -571,6 +678,7 @@ export class ReaderController {
   sectionText = async (s: number) => (await this.content.section(s)).text
 
   private paintQueued = false
+  private marks = new Map<string, Highlight>()
   /** CSS Custom Highlights paint over the text without touching the DOM, so offsets stay valid. */
   private paint() {
     if (this.paintQueued || !CSS.highlights) return
@@ -581,9 +689,15 @@ export class ReaderController {
       const set = (name: string, list: { s: number; o: number; end: number }[]) => {
         const rs: AbstractRange[] = []
         for (const d of this.content.live) for (const a of list) if (a.s === d.i && a.end > a.o) { const r = d.range(a.o, a.end); if (r) rs.push(r) }
-        if (rs.length) CSS.highlights.set(name, new Highlight(...rs)); else CSS.highlights.delete(name)
+        // Emptying the same object is the only change after which iOS repaints the old place;
+        // a replaced or deleted highlight stays on screen.
+        let h = this.marks.get(name)
+        if (!h) { this.marks.set(name, h = new Highlight()); CSS.highlights.set(name, h) }
+        h.clear()
+        for (const r of rs) h.add(r)
       }
       set('fr-hl', this.snap.annotations.filter((a) => a.type === 'highlight'))
+      set('fr-say', this.said ? [this.said] : [])
       set('fr-hit', this.hits)
       set('fr-now', this.flash ? [this.flash] : [])
     })

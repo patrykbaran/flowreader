@@ -15,9 +15,9 @@
 - Podział na słowa dla języków bez spacji (chiński, japoński, tajski) w RSVP i licznikach.
 - Pismo od prawej do lewej w trybie stron.
 - Skróty klawiatury na iPadzie.
+- Lektor: własny limit znaków, także płatny, jeśli 900 tys. miesięcznie okaże się za mało. Minutnik snu.
 
 ## Na przyszłość, celowo niezaczęte
-- Czytanie na głos: trwa próba w `proba/` (Google Chirp 3 HD, klucz użytkownika; głos tworzony w telefonie odrzucony, powody w PROJECT_STATUS.md). Do aplikacji trafi tylko wtedy, gdy na iPhonie wypadnie bardzo dobrze.
 - Streszczenia AI, słownik, tłumaczenia, trening szybkości.
 - Punkt zaczepienia jest wspólny: tekst sekcji i pozycja `{s, o}`. Żadna z tych funkcji nie wymaga zmiany modelu danych.
 - Synchronizacja między urządzeniami wymagałaby zewnętrznego miejsca na pliki; dziś zastępuje ją kopia zapasowa.

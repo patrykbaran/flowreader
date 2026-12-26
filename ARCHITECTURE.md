@@ -1,7 +1,7 @@
 # Architektura
 
 ## W skrócie
-Statyczna aplikacja (React 19, TypeScript, Vite) bez serwera. Książka jest raz oczyszczana i zapisywana przy imporcie, a trzy tryby czytania pracują na tym samym, niezmiennym tekście.
+Statyczna aplikacja (React 19, TypeScript, Vite) bez serwera. Książka jest raz oczyszczana i zapisywana przy imporcie, a cztery tryby czytania pracują na tym samym, niezmiennym tekście.
 
 ```
 plik ─► book/ (ZIP w workerze → sanityzacja → tekst + HTML) ─► IndexedDB
@@ -9,7 +9,8 @@ plik ─► book/ (ZIP w workerze → sanityzacja → tekst + HTML) ─► Index
           reader/controller ◄── pozycja {s,o} ──► position ─────┤
             ├ paged      (strony)                               │
             ├ scroll     (przewijanie, autoscroll)              │
-            └ rsvp       (słowa)                                │
+            ├ rsvp       (słowa)                                │
+            └ voice      (lektor) ◄─ speech ◄─ Google TTS       │
           data/ (profile, sesje, statystyki, kopia, PWA) ───────┘
           screens/, ui/ (React) tylko wyświetlają stan
 ```
@@ -18,8 +19,8 @@ plik ─► book/ (ZIP w workerze → sanityzacja → tekst + HTML) ─► Index
 | --- | --- | --- |
 | `src/core` | typy, baza, pozycja | nie |
 | `src/book` | import EPUB i TXT, bezpieczeństwo treści | nie |
-| `src/reader` | widoki, autoscroll, RSVP, typografia, blokada wygaszania | nie |
-| `src/data` | profile, sesje, statystyki, kopia zapasowa, service worker | nie |
+| `src/reader` | widoki, autoscroll, RSVP, lektor, typografia, blokada wygaszania | nie |
+| `src/data` | profile, sesje, statystyki, nagrania lektora, kopia zapasowa, service worker | nie |
 | `src/ui`, `src/screens` | interfejs | tak |
 
 ## Decyzja 1: własny renderer zamiast gotowego silnika
@@ -60,6 +61,13 @@ Na iPhone'ach 120 Hz strony WWW mogą dostawać `requestAnimationFrame` 60 razy 
 ## Decyzja 4: RSVP
 Termin każdego słowa liczony jest od poprzedniego terminu, a nie od „teraz”, więc zaokrąglenia do klatek się nie sumują. Litera środkowa jest osobnym elementem o stałym środku, a reszta słowa wisi po jego bokach. Tokenizer zna polskie znaki, myślniki dialogowe i skróty.
 
+## Decyzja 5: Lektor
+Głos powstający w telefonie odpadł: iPhone mocno się grzał, tracił 15% baterii w 20 minut i milkł po blokadzie ekranu. Mowę tworzy więc Google (Chirp 3 HD), a telefon ją odtwarza.
+- `speechplan.ts` dzieli tekst na zdania z adresem `{s, o}`. Lektor używa więc tej samej pozycji co inne tryby i pomija numery przypisów.
+- `speech.ts` pobiera zdanie najwyżej raz i zapisuje nagranie w telefonie. Zostaje 10 000 ostatnich (ok. 300 MB). Klucz idzie w nagłówku, nigdy w adresie.
+- `voice.ts` skleja zdania w dłuższe pliki WAV i odtwarza je jednym elementem `<audio>`, dlatego dźwięk nie milknie przy zablokowanym ekranie. Zapas to 5 minut, a na pauzie nic nie jest pobierane.
+- Licznik zatrzymuje nowe zapytania na 900 tys. znaków w miesiącu, przed końcem darmowego miliona.
+
 ## Strony
 Kolumny CSS w natywnym przewijaniu z `scroll-snap`, dzięki czemu przesunięciem steruje system. Sąsiednie rozdziały są ułożone z wyprzedzeniem. iOS ignoruje `columns: 1` bez podanej szerokości, dlatego szerokość jest zawsze jawna.
 
@@ -71,6 +79,7 @@ Kolumny CSS w natywnym przewijaniu z `scroll-snap`, dzięki czemu przesunięciem
 | `resources`, `covers`, `files` | obrazy i pisma, okładki, oryginalny plik do kopii zapasowej |
 | `positions`, `states` | pozycja; profil i zmiany tymczasowe książki |
 | `annotations`, `collections` | zakładki, zaznaczenia, notatki; kolekcje |
+| `speech` | nagrania lektora; poza kopią zapasową, znikają razem z książką |
 | `profiles`, `sessions`, `kv` | profile, sesje czytania, ustawienia |
 
 Import to jedna transakcja: książka jest w całości albo wcale. Wersję bazy podnosi się, dopisując krok do `migrations`.
@@ -82,7 +91,7 @@ Książka jest traktowana jak niezaufana strona WWW.
 1. **ZIP**: rozpakowanie w workerze, limit 20 000 plików, 200 MB na plik, 700 MB łącznie i limit stopnia kompresji. Skrypty i multimedia są pomijane.
 2. **HTML**: DOMPurify i własna normalizacja usuwają skrypty, zdarzenia, formularze, ramki i zewnętrzne zasoby.
 3. **CSS**: lista dozwolonych właściwości, prefiks klas i zasięg ograniczony do treści książki.
-4. **CSP**: `default-src 'none'`, skrypty i połączenia tylko z własnego adresu.
+4. **CSP**: `default-src 'none'`, skrypty tylko z własnego adresu, połączenia także z `texttospeech.googleapis.com`.
 5. **DRM**: zaszyfrowany plik jest odrzucany z wyjaśnieniem.
 6. **Kopia zapasowa**: książki z kopii przechodzą zwykły import od nowa.
 
@@ -90,7 +99,7 @@ Książka jest traktowana jak niezaufana strona WWW.
 Service worker zapisuje komplet plików jednej wersji. Nowa wersja czeka w tle i włącza się dopiero po zgodzie, nigdy w trakcie czytania.
 
 ## Statystyki
-Autoscroll i RSVP liczą czas tylko, gdy tekst się porusza. W trybie klasycznym liczy się czas między stronami, najwyżej 2,5 minuty na stronę. Liczba słów w RSVP jest dokładna, w pozostałych trybach szacowana i tak podpisana.
+Autoscroll i RSVP liczą czas tylko, gdy tekst się porusza. W trybie klasycznym liczy się czas między stronami, najwyżej 2,5 minuty na stronę. Lektor liczy czas, gdy gra, także przy zablokowanym ekranie, i nie wchodzi do średniego tempa czytania. Liczba słów w RSVP jest dokładna, w pozostałych trybach szacowana i tak podpisana.
 
 ## Ryzyka
 | Ryzyko | Co z nim zrobiono |

@@ -8,7 +8,7 @@ export const PAGE_CAP = 150_000
 const MIN_ACTIVE = 5_000
 
 /**
- * Measures one continuous stretch of reading in one mode. Autoscroll and RSVP report time only while they
+ * Measures one continuous stretch of reading in one mode. Autoscroll, RSVP and the narrator report time only while they
  * run; in classic mode time counts between page turns, up to PAGE_CAP per page.
  */
 export class SessionTracker {
@@ -19,7 +19,7 @@ export class SessionTracker {
   private saved = 0
   constructor(book: Book, mode: Mode, wpm: number, now = Date.now()) {
     this.book = book
-    this.s = { id: uid(), bookId: book.id, title: book.title, mode, start: now, end: now, active: 0, words: 0, tempo: mode === 'classic' ? [] : [[0, Math.round(wpm)]] }
+    this.s = { id: uid(), bookId: book.id, title: book.title, mode, start: now, end: now, active: 0, words: 0, tempo: mode === 'classic' || mode === 'voice' ? [] : [[0, Math.round(wpm)]] }
     this.last = now
   }
   get mode() { return this.s.mode }
@@ -37,7 +37,7 @@ export class SessionTracker {
     this.add(Math.min(dt, PAGE_CAP), words > 0 && words < 2500 ? words : 0, now)
   }
   start(p: Position, now = Date.now()) { this.pos = p; this.last = now }
-  /** Autoscroll and RSVP. */
+  /** Autoscroll, RSVP and the narrator. */
   run(ms: number, words: number, now = Date.now()) { this.add(ms, words, now) }
   tempo(wpm: number) {
     const t = this.s.tempo, w = Math.round(wpm), at = Math.round(this.s.active / 1000)
@@ -77,7 +77,7 @@ export async function recoverSession() {
 
 /** Words per minute actually achieved per mode, weighted by time, from recent sessions. */
 export function paces(ss: Session[]): Record<Mode, number | null> {
-  const out = { classic: null, auto: null, rsvp: null } as Record<Mode, number | null>
+  const out = { classic: null, auto: null, rsvp: null, voice: null } as Record<Mode, number | null>
   for (const m of Object.keys(out) as Mode[]) {
     let w = 0, t = 0
     for (const s of ss.filter((x) => x.mode === m && x.words > 0).sort((a, b) => b.start - a.start).slice(0, 30)) { w += s.words; t += s.active }

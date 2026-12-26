@@ -90,7 +90,7 @@ export async function readZip(b: Blob): Promise<Map<string, () => Promise<Uint8A
 const str = (v: unknown, max = 500) => (typeof v === 'string' ? v.slice(0, max) : '')
 const int = (v: unknown, d = 0) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : d)
 const arr = <T>(v: T[] | undefined): T[] => (Array.isArray(v) ? v.filter((x) => x && typeof x === 'object') : [])
-const MODES: Mode[] = ['classic', 'auto', 'rsvp'], STATUS: Status[] = ['unread', 'reading', 'finished']
+const MODES: Mode[] = ['classic', 'auto', 'rsvp', 'voice'], STATUS: Status[] = ['unread', 'reading', 'finished']
 export interface RestoreResult { books: number; skipped: number; failed: number; profiles: number }
 
 async function readPayload(f: File): Promise<{ p: Payload; zip: Awaited<ReturnType<typeof readZip>> | null }> {

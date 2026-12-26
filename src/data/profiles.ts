@@ -8,6 +8,7 @@ export const base: ReadingSettings = {
   autoWpm: 200, autoAdaptive: false, focus: false, focusPos: 0.36, focusLines: 3, focusDim: 0.65,
   rsvpWpm: 300, rsvpWords: 1, rsvpSize: 40, orp: '#d64545', rsvpAdaptive: true, pauseComma: 0.6, pauseSentence: 1.4, pausePara: 2.2, context: true, guides: true,
   ramp: false, rampFrom: 0.7, rampSec: 60, tapTurn: true, swipeSpeed: true, wake: 'playing',
+  voice: 'Algieba', voiceRate: 1, english: 'en-US', voiceWake: false,
 }
 const preset = (id: string, name: string, order: number, s: Partial<ReadingSettings>): Profile => ({ id, name, order, settings: { ...base, ...s } })
 export const defaults: Profile[] = [
@@ -28,16 +29,17 @@ const color = (v: unknown, d: string) => (typeof v === 'string' && /^#[0-9a-f]{6
 export const limits = {
   size: [12, 40], weight: [300, 800], line: [1.1, 2.4], letter: [-0.03, 0.15], word: [-0.1, 0.6], para: [0, 2], margin: [8, 72], dim: [0, 0.8],
   autoWpm: [20, 1000], focusPos: [0.15, 0.7], focusLines: [1, 9], focusDim: [0.1, 1], rsvpWpm: [50, 1500], rsvpWords: [1, 3], rsvpSize: [20, 72],
-  pauseComma: [0, 3], pauseSentence: [0, 5], pausePara: [0, 8], rampFrom: [0.3, 0.95], rampSec: [10, 600],
+  pauseComma: [0, 3], pauseSentence: [0, 5], pausePara: [0, 8], rampFrom: [0.3, 0.95], rampSec: [10, 600], voiceRate: [0.7, 2],
 } as const
 const n = (k: keyof typeof limits) => num(limits[k][0], limits[k][1])
 const schema: { [K in keyof ReadingSettings]: (v: unknown, d: ReadingSettings[K]) => ReadingSettings[K] } = {
-  mode: one('classic', 'auto', 'rsvp'), flow: one('paged', 'scroll'), font: (v, d) => (typeof v === 'string' && /^[a-z]{1,20}$/.test(v) ? v : d),
+  mode: one('classic', 'auto', 'rsvp', 'voice'), flow: one('paged', 'scroll'), font: (v, d) => (typeof v === 'string' && /^[a-z]{1,20}$/.test(v) ? v : d),
   size: n('size'), weight: n('weight'), line: n('line'), letter: n('letter'), word: n('word'), para: n('para'), indent: bool, margin: n('margin'),
   align: one('left', 'justify'), hyphens: bool, theme: one('auto', 'light', 'dark', 'black', 'sepia', 'custom'), text: color, bg: color, accent: color, dim: n('dim'),
   header: bool, footer: one('none', 'progress', 'chapter'), autoWpm: n('autoWpm'), autoAdaptive: bool, focus: bool, focusPos: n('focusPos'), focusLines: n('focusLines'), focusDim: n('focusDim'),
   rsvpWpm: n('rsvpWpm'), rsvpWords: n('rsvpWords'), rsvpSize: n('rsvpSize'), orp: color, rsvpAdaptive: bool, pauseComma: n('pauseComma'), pauseSentence: n('pauseSentence'), pausePara: n('pausePara'),
   context: bool, guides: bool, ramp: bool, rampFrom: n('rampFrom'), rampSec: n('rampSec'), tapTurn: bool, swipeSpeed: bool, wake: one('playing', 'always', 'never'),
+  voice: (v, d) => (typeof v === 'string' && /^[A-Z][a-z]{2,20}$/.test(v) ? v : d), voiceRate: n('voiceRate'), english: one('en-US', 'en-GB'), voiceWake: bool,
 }
 /** Fills gaps and rejects bad values. Also upgrades profiles saved before a setting existed. */
 export function cleanSettings(v: unknown, d: ReadingSettings = base): ReadingSettings {

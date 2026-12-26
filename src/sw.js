@@ -13,7 +13,7 @@ self.addEventListener('message', (e) => { if (e.data === 'activate') self.skipWa
 self.addEventListener('fetch', (e) => {
   const u = new URL(e.request.url)
   if (e.request.method !== 'GET' || u.origin !== location.origin) return
-  // Only the app's own page works offline; other pages in this folder, like the voice trial, go to the network.
+  // Only the app's own page works offline; anything else in this folder goes to the network.
   const home = new URL('./', location).pathname
   if (e.request.mode === 'navigate' && u.pathname !== home && u.pathname !== home + 'index.html') return
   e.respondWith(caches.open(CACHE).then(async (c) => {

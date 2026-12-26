@@ -1,10 +1,11 @@
 import { useState, type CSSProperties } from 'react'
 import type { ReadingSettings, Theme } from '../core/types'
 import { limits } from '../data/profiles'
+import { men, women } from '../data/speech'
 import { fontOf, fonts, themes } from '../reader/typography'
 import { Group, Icon, Row, Segmented, SliderRow, Switch } from '../ui/kit'
 
-type P = { value: ReadingSettings; onChange: (p: Partial<ReadingSettings>) => void; ownFonts?: boolean }
+type P = { value: ReadingSettings; onChange: (p: Partial<ReadingSettings>) => void; ownFonts?: boolean; english?: boolean }
 const n = (v: number, d = 2) => v.toLocaleString('pl', { minimumFractionDigits: 0, maximumFractionDigits: d })
 const pct = (v: number) => Math.round(v * 100) + '%'
 const range = (k: keyof typeof limits) => ({ min: limits[k][0], max: limits[k][1] })
@@ -112,6 +113,17 @@ export function RsvpPane({ value: s, onChange }: P) {
       <Row title="Znaczniki punktu skupienia"><Switch label="Znaczniki punktu skupienia" on={s.guides} onChange={(guides) => onChange({ guides })} /></Row>
       <Row title="Przesunięcie w bok zmienia tempo"><Switch label="Przesunięcie w bok zmienia tempo" on={s.swipeSpeed} onChange={(swipeSpeed) => onChange({ swipeSpeed })} /></Row>
     </Group>
+  </>
+}
+export function VoicePane({ value: s, onChange, english = true }: P) {
+  const names = (label: string, list: string[]) => <optgroup label={label}>{list.map((x) => <option key={x}>{x}</option>)}</optgroup>
+  return <>
+    <Group>
+      <SliderRow title="Tempo" text={`${n(s.voiceRate)}×`} value={s.voiceRate} {...range('voiceRate')} step={0.05} label="" onChange={(voiceRate) => onChange({ voiceRate })} />
+      <Row title="Głos"><select className="pick" aria-label="Głos" value={s.voice} onChange={(e) => onChange({ voice: e.target.value })}>{names('Męskie', men)}{names('Żeńskie', women)}</select></Row>
+      {english && <div className="srow"><div><span>Angielski</span></div><Segmented label="Angielski" value={s.english} options={[['en-US', 'Amerykański'], ['en-GB', 'Brytyjski']]} onChange={(english) => onChange({ english })} /></div>}
+    </Group>
+    <Group foot="Lektor czyta także przy zablokowanym ekranie."><Row title="Nie wygaszaj ekranu"><Switch label="Nie wygaszaj ekranu" on={s.voiceWake} onChange={(voiceWake) => onChange({ voiceWake })} /></Row></Group>
   </>
 }
 export function WakePane({ value: s, onChange }: P) {

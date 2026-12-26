@@ -1,6 +1,6 @@
 # FlowReader: zasady pracy
 
-Prywatny czytnik e-booków jako PWA na iPhone'a. Bez backendu, kont, telemetrii i zewnętrznych API.
+Prywatny czytnik e-booków jako PWA na iPhone'a. Bez backendu, kont i telemetrii. Jedyne zewnętrzne API to głos Lektora.
 
 ## Priorytety, w tej kolejności
 komfort czytania → płynność autoscrolla → jakość RSVP → niezawodność pozycji → profile → minimalizm → wydajność → reszta
@@ -23,7 +23,8 @@ komfort czytania → płynność autoscrolla → jakość RSVP → niezawodnoś�
 6. **Migracje bazy tylko dopisuj** na końcu listy w `core/db.ts`.
 7. Książek nie trzymaj w localStorage. Jest tam wyłącznie mały dziennik pozycji na wypadek nagłego zamknięcia.
 8. **Warstwy czytnika nie przypinaj (`position: fixed`).** iOS pobiera z niej kolor paska statusu tylko raz i nie odświeża go po zmianie motywu.
-9. Nie dodawaj niczego, co zbiera dane albo łączy się z siecią. Jedyny wyjątek to próba lektora w `proba/`: osobna strona z własnym CSP, która po dotknięciu wysyła słuchany tekst do Google Cloud Text-to-Speech kluczem użytkownika. Klucza nie zapisuj w repozytorium ani w adresach. Nie importuj jej w `src/`.
+9. Nie dodawaj niczego, co zbiera dane albo łączy się z siecią. Jedyny wyjątek to Lektor (`data/speech.ts`): po włączeniu wysyła słuchane zdania do Google Cloud Text-to-Speech kluczem użytkownika. Klucz jest tylko w localStorage telefonu: nigdy w repozytorium, adresie ani kopii zapasowej.
+10. **Zaznaczenia (CSS Highlights) opróżniaj i napełniaj ten sam obiekt.** Po podmianie lub usunięciu obiektu iOS zostawia stare zaznaczenie na ekranie. Na tekście z `user-select: none` WebKit nie rysuje ich wcale.
 
 ## Styl
 - UI: `DESIGN_SYSTEM.md`. Zanim dodasz etykietę, ikonę lub ramkę, sprawdź, czy ekran działa bez niej.

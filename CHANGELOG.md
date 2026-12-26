@@ -1,5 +1,13 @@
 # Zmiany
 
+## 1.1.0 (2026-12-26)
+- Lektor: czwarty tryb w czytniku. Czyta od miejsca, w którym jesteś, podświetla zdanie, przewija tekst i działa przy zablokowanym ekranie.
+- Dotknięcie pauzuje. Na pauzie dotknięcie zdania czyta od niego, a przyciski cofają o zdanie lub akapit.
+- Głos, tempo i angielski amerykański albo brytyjski są w ustawieniach wyglądu (aA) i zapisują się w profilu.
+- *Ustawienia → Lektor*: klucz Google, zużycie w miesiącu i nagrania. Usłyszane fragmenty zostają w telefonie i nie zużywają znaków drugi raz.
+- Usunięte albo przeniesione zaznaczenie nie zostawia już śladu na ekranie iPhone'a.
+- Usunięta osobna strona próby lektora.
+
 ## 1.0.7 (2026-12-26)
 - Próba lektora: mowę tworzy Google (Chirp 3 HD), telefon tylko ją odtwarza. Polski, angielski amerykański i brytyjski, domyślnie głos Algieba.
 - Próba lektora: klucz Google zostaje w telefonie, a licznik zatrzymuje lektora na 900 tys. znaków w miesiącu, przed końcem darmowego miliona.

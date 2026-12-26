@@ -1,4 +1,4 @@
-export type Mode = 'classic' | 'auto' | 'rsvp'
+export type Mode = 'classic' | 'auto' | 'rsvp' | 'voice'
 export type Flow = 'paged' | 'scroll'
 export type Theme = 'auto' | 'light' | 'dark' | 'black' | 'sepia' | 'custom'
 export type Status = 'unread' | 'reading' | 'finished'
@@ -112,6 +112,12 @@ export interface ReadingSettings {
   ramp: boolean
   rampFrom: number
   rampSec: number
+  voice: string
+  voiceRate: number
+  /** Accent for English books. */
+  english: 'en-US' | 'en-GB'
+  /** Keeps the screen on while listening. */
+  voiceWake: boolean
   tapTurn: boolean
   swipeSpeed: boolean
   wake: 'playing' | 'always' | 'never'

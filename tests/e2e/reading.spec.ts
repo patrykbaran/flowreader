@@ -28,7 +28,7 @@ test('one position is shared by all modes and survives a full round trip', async
   await add(page, 'n.epub', novel()); await openBook(page, 'Powieść')
   for (const p of [{ s: 0, o: 0 }, { s: 2, o: 3171 }, { s: 4, o: 777 }]) {
     await page.evaluate((q) => window.reader.go(q), p); await page.waitForTimeout(150)
-    for (const m of ['auto', 'rsvp', 'classic', 'rsvp', 'auto', 'classic'] as const) {
+    for (const m of ['auto', 'rsvp', 'classic', 'voice', 'rsvp', 'auto', 'voice', 'classic'] as const) {
       await page.evaluate((x) => window.reader.setMode(x), m)
       const s = await state(page); expect(s.mode).toBe(m); expect(s.pos.s).toBe(p.s)
       // RSVP snaps to the start of the word that contains the offset; nothing else may move.
@@ -133,11 +133,4 @@ test('page background follows the book theme, custom colors included', async ({ 
     await page.evaluate(([theme, bg]) => window.reader.update(bg ? { theme, bg } : { theme }), [theme, bg] as const)
     await expect.poll(() => page.evaluate(() => [document.documentElement, document.body, document.querySelector('.reader')!].map((e) => getComputedStyle(e).backgroundColor))).toEqual([rgb, rgb, rgb])
   }
-})
-
-test('the voice trial opens next to the installed reader, which stays offline-ready', async ({ page, context }) => {
-  await page.goto('/'); await page.evaluate(() => navigator.serviceWorker.ready); await page.reload()
-  await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true)
-  await page.goto('/lektor/'); await expect(page.getByRole('heading', { name: 'Lektor, próba' })).toBeVisible()
-  await context.setOffline(true); await page.goto('/'); await expect(page.getByRole('heading', { name: 'Biblioteka' })).toBeVisible()
 })

@@ -17,7 +17,7 @@ export interface Stats {
 }
 export function computeStats(ss: Session[], now = new Date()): Stats {
   const zero = (): Totals => ({ ms: 0, words: 0, sessions: 0 })
-  const days = new Map<string, number>(), total = zero(), modes = { classic: zero(), auto: zero(), rsvp: zero() }
+  const days = new Map<string, number>(), total = zero(), modes = { classic: zero(), auto: zero(), rsvp: zero(), voice: zero() }
   for (const s of ss) {
     const k = dayKey(s.start)
     days.set(k, (days.get(k) ?? 0) + s.active)

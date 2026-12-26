@@ -8,10 +8,11 @@ import { requestPersistence, storageInfo, type StorageInfo } from '../data/stora
 import { bytes, percent, plural, useLive } from '../ui/hooks'
 import { confirm, Group, Row, Segmented, Sheet, toast } from '../ui/kit'
 import { ProfileList } from './Profiles'
+import { VoiceSheet } from './Voice'
 
 export function Settings({ app }: { app: AppSettings }) {
   const profiles = useLive(listProfiles, ['profiles']) ?? []
-  const [sheet, setSheet] = useState<'profiles' | 'storage' | 'backup' | null>(null)
+  const [sheet, setSheet] = useState<'profiles' | 'voice' | 'storage' | 'backup' | null>(null)
   const fresh = useSyncExternalStore(update.subscribe, update.available)
   return (
     <main className="screen">
@@ -19,6 +20,7 @@ export function Settings({ app }: { app: AppSettings }) {
       {fresh && <Group><Row title="Nowa wersja jest gotowa" sub="Biblioteka i postępy pozostaną bez zmian" onClick={() => update.apply()}><span className="act strong">Uruchom</span></Row></Group>}
       <Group>
         <Row title="Profile czytania" value={profiles.find((p) => p.id === app.defaultProfile)?.name} chevron onClick={() => setSheet('profiles')} />
+        <Row title="Lektor" chevron onClick={() => setSheet('voice')} />
       </Group>
       <Group title="Wygląd aplikacji"><div className="srow"><Segmented label="Wygląd aplikacji" value={app.appearance} options={[['auto', 'Auto'], ['light', 'Jasny'], ['sepia', 'Sepia'], ['dark', 'Ciemny'], ['black', 'Czarny']]} onChange={(appearance) => void setApp({ appearance })} /></div></Group>
       <Group>
@@ -27,6 +29,7 @@ export function Settings({ app }: { app: AppSettings }) {
       </Group>
       {!matchMedia('(display-mode: standalone)').matches && <Group title="Dodaj do ekranu początkowego" foot="W Safari dotknij Udostępnij, a potem „Do ekranu początkowego”. Aplikacja z ekranu początkowego działa na pełnym ekranie i lepiej chroni zapisane książki. Ma własną bibliotekę, więc najpierw ją zainstaluj, a potem dodaj książki."><></></Group>}
       {sheet === 'profiles' && <Sheet title="Profile czytania" onClose={() => setSheet(null)} tall><ProfileList profiles={profiles} defaultId={app.defaultProfile} /></Sheet>}
+      {sheet === 'voice' && <VoiceSheet onClose={() => setSheet(null)} />}
       {sheet === 'storage' && <Storage onClose={() => setSheet(null)} />}
       {sheet === 'backup' && <Backup onClose={() => setSheet(null)} />}
     </main>

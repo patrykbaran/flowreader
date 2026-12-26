@@ -5,7 +5,7 @@ import { computeStats, dayKey, weekStart, wpmOf } from '../data/stats'
 import { duration, plural, useLive } from '../ui/hooks'
 import { Group, Row, Sheet, SliderRow } from '../ui/kit'
 
-const modes: [Mode, string][] = [['classic', 'Klasyczny'], ['auto', 'Autoscroll'], ['rsvp', 'RSVP']]
+const modes: [Mode, string][] = [['classic', 'Klasyczny'], ['auto', 'Autoscroll'], ['rsvp', 'RSVP'], ['voice', 'Lektor']]
 const DAYS = ['pn', 'wt', 'śr', 'cz', 'pt', 'sb', 'nd']
 const day = (d: number | Date) => new Date(d).toLocaleDateString('pl', { weekday: 'long', day: 'numeric', month: 'long' })
 
@@ -23,6 +23,8 @@ export function Activity({ app }: { app: AppSettings }) {
   const cells = Array.from({ length: 42 }, (_, i) => { const d = weekStart(first); d.setDate(d.getDate() + i); return d }).filter((_, i, a) => a[Math.floor(i / 7) * 7].getTime() <= new Date(first.getFullYear(), first.getMonth() + 1, 0).getTime())
   const finished = books.filter((b) => b.status === 'finished').length
   const rsvpWords = st.modes.rsvp.words, est = st.modes.auto.words + st.modes.classic.words
+  // Listening has the narrator's pace, not the reader's.
+  const own = { ms: st.total.ms - st.modes.voice.ms, words: st.total.words - st.modes.voice.words }
 
   return (
     <main className="screen">
@@ -51,9 +53,9 @@ export function Activity({ app }: { app: AppSettings }) {
       <Group title="Łącznie">
         <Row title="Czas czytania" value={duration(st.total.ms)} />
         <Row title="Ukończone książki" value={finished} />
-        <Row title="Średnie tempo" value={wpmOf(st.total) ? `${wpmOf(st.total)} słów/min` : 'Za mało danych'} />
+        <Row title="Średnie tempo" value={wpmOf(own) ? `${wpmOf(own)} słów/min` : 'Za mało danych'} />
         <Row title="Słowa w RSVP" value={Math.round(rsvpWords).toLocaleString('pl')} />
-        <Row title="Słowa w pozostałych trybach" value={est ? `około ${Math.round(est).toLocaleString('pl')}` : '0'} />
+        <Row title="Słowa w trybie klasycznym i autoscrollu" value={est ? `około ${Math.round(est).toLocaleString('pl')}` : '0'} />
       </Group>
       <Group title="Tryby">{modes.map(([m, t]) => <Row key={m} title={t} sub={wpmOf(st.modes[m]) ? `średnio ${wpmOf(st.modes[m])} słów/min` : undefined} value={duration(st.modes[m].ms)} />)}</Group>
       {sheet === 'goals' && <Sheet title="Cele" onClose={() => setSheet(null)}><Group>

@@ -3,10 +3,10 @@ import type { Profile, ReadingSettings } from '../core/types'
 import { setApp } from '../core/db'
 import { base, createProfile, deleteProfile, duplicateProfile, orderProfiles, saveProfile } from '../data/profiles'
 import { confirm, Group, Icon, IconButton, prompt, Row, Segmented, Sheet } from '../ui/kit'
-import { AutoPane, ClassicPane, Preview, RsvpPane, TextPane, ThemePane, WakePane } from './SettingsEditor'
+import { AutoPane, ClassicPane, Preview, RsvpPane, TextPane, ThemePane, VoicePane, WakePane } from './SettingsEditor'
 
-const modeName = { classic: 'Klasyczny', auto: 'Autoscroll', rsvp: 'RSVP' }
-export const describe = (s: ReadingSettings) => (s.mode === 'auto' ? `Autoscroll, ${s.autoWpm} słów/min` : s.mode === 'rsvp' ? `RSVP, ${s.rsvpWpm} słów/min` : s.flow === 'paged' ? 'Klasyczny, strony' : 'Klasyczny, przewijanie')
+const modeName = { classic: 'Klasyczny', auto: 'Autoscroll', rsvp: 'RSVP', voice: 'Lektor' }
+export const describe = (s: ReadingSettings) => (s.mode === 'auto' ? `Autoscroll, ${s.autoWpm} słów/min` : s.mode === 'rsvp' ? `RSVP, ${s.rsvpWpm} słów/min` : s.mode === 'voice' ? `Lektor, ${s.voice}` : s.flow === 'paged' ? 'Klasyczny, strony' : 'Klasyczny, przewijanie')
 
 export function ProfileEditor({ profile, isDefault, onClose, onSave }: { profile: Profile; isDefault: boolean; onClose: () => void; onSave?: (p: Profile) => void }) {
   const [p, set] = useState(profile)
@@ -19,9 +19,9 @@ export function ProfileEditor({ profile, isDefault, onClose, onSave }: { profile
       {tab === 'text' && <TextPane value={s} onChange={change} />}
       {tab === 'theme' && <ThemePane value={s} onChange={change} />}
       {tab === 'mode' && <>
-        <Group title="Tryb czytania"><div className="srow"><Segmented label="Tryb czytania" value={s.mode} options={[['classic', modeName.classic], ['auto', modeName.auto], ['rsvp', modeName.rsvp]]} onChange={(mode) => change({ mode })} /></div></Group>
-        {s.mode === 'classic' ? <ClassicPane value={s} onChange={change} /> : s.mode === 'auto' ? <AutoPane value={s} onChange={change} /> : <RsvpPane value={s} onChange={change} />}
-        <WakePane value={s} onChange={change} />
+        <Group title="Tryb czytania"><div className="srow"><Segmented label="Tryb czytania" value={s.mode} options={[['classic', modeName.classic], ['auto', modeName.auto], ['rsvp', modeName.rsvp], ['voice', modeName.voice]]} onChange={(mode) => change({ mode })} /></div></Group>
+        {s.mode === 'classic' ? <ClassicPane value={s} onChange={change} /> : s.mode === 'auto' ? <AutoPane value={s} onChange={change} /> : s.mode === 'voice' ? <VoicePane value={s} onChange={change} /> : <RsvpPane value={s} onChange={change} />}
+        {s.mode !== 'voice' && <WakePane value={s} onChange={change} />}
       </>}
       <Group>
         <Row title={isDefault ? 'Profil domyślny' : 'Ustaw jako domyślny'} onClick={isDefault ? undefined : () => void setApp({ defaultProfile: p.id })}>{isDefault && <Icon name="check" size={18} w={2.2} />}</Row>

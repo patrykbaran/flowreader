@@ -144,3 +144,5 @@ i { font-style: normal }
 .fatal { min-height: 100dvh; display: grid; place-content: center; gap: 10px; padding: 32px; text-align: center } .fatal h1 { font-size: 22px }
 @keyframes fade { from { opacity: 0 } } @keyframes rise { from { transform: translateY(100%) } } @keyframes pop { from { opacity: 0; transform: scale(1.08) } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important } }
+.pick { appearance: none; border: 0; background: none; color: var(--fg2); font: inherit; min-height: 44px; margin: -10px 0; text-align: right; text-align-last: right; outline: none }
+.secret { -webkit-text-security: disc } .secret:placeholder-shown { -webkit-text-security: none }
