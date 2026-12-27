@@ -168,7 +168,7 @@ export async function restore(f: File, onProgress: (f: number) => void = () => {
     const bookId = ids.get(x.bookId), profileId = profileIds.get(x.profileId)
     if (bookId && profileId && !(await d.get('states', bookId))) {
       const full = cleanSettings(x.draft), keys = Object.keys(x.draft ?? {}).filter((k) => k in full)
-      await d.put('states', { bookId, profileId, mode: MODES.includes(x.mode) ? x.mode : 'classic', draft: Object.fromEntries(keys.map((k) => [k, full[k as keyof typeof full]])) })
+      await d.put('states', { bookId, profileId, mode: MODES.includes(x.mode) ? x.mode : 'classic', translate: x.translate === true, draft: Object.fromEntries(keys.map((k) => [k, full[k as keyof typeof full]])) })
     }
   }
   for (const x of arr(p.annotations)) {

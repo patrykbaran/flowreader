@@ -1,9 +1,9 @@
 # Stan projektu
 
-Aktualizacja: 26 grudnia 2026. Opublikowana jest wersja 1.1.0 z Lektorem: https://patrykbaran.github.io/flowreader/.
+Aktualizacja: 27 grudnia 2026. Opublikowana jest wersja 1.2.0 z tłumaczem: https://patrykbaran.github.io/flowreader/.
 
 ## Gotowe
-Biblioteka, import EPUB i TXT, cztery tryby (klasyczny, autoscroll, RSVP, Lektor), wspólna pozycja, profile, wyszukiwanie, zakładki, zaznaczenia, notatki, przypisy, statystyki i cele, kopia zapasowa, tryb offline, aktualizacje.
+Biblioteka, import EPUB i TXT, cztery tryby (klasyczny, autoscroll, RSVP, Lektor), tłumaczenie na polski, wspólna pozycja, profile, wyszukiwanie, zakładki, zaznaczenia, notatki, przypisy, statystyki i cele, kopia zapasowa, tryb offline, aktualizacje.
 
 ## Kryteria i wyniki
 | Kryterium | Cel | Wynik | Gdzie |
@@ -23,14 +23,29 @@ Biblioteka, import EPUB i TXT, cztery tryby (klasyczny, autoscroll, RSVP, Lektor
 Komputer testowy to Mac z procesorem Intel i9. Czasy na telefonie będą inne.
 
 ## Testy
-- Jednostkowe: 50 z 50 (26 grudnia, wersja 1.1.0).
-- WebKit na macOS: 32 z 32 (26 grudnia, wersja 1.1.0), w tym pięć prawdziwych książek, praca offline przy wyłączonym serwerze, nagłe zamknięcie, złośliwy EPUB, bomba ZIP, DRM i odtworzenie kopii.
+- Jednostkowe: 60 z 60 (27 grudnia, wersja 1.2.0).
+- WebKit na macOS: 38 testów (27 grudnia, wersja 1.2.0). W pełnym przebiegu 36 z 38: jeden test miał błąd we własnym kodzie, a w autoscrollu z tłumaczeniem raz zdarzyła się klatka 1,4 s przy obciążonym komputerze. Po poprawce oba przeszły po 3 razy z rzędu. W zestawie jest pięć prawdziwych książek, praca offline przy wyłączonym serwerze, nagłe zamknięcie, złośliwy EPUB, bomba ZIP, DRM i odtworzenie kopii.
 - WebKit iOS w symulatorze iPhone'a 17 Pro: wszystkie sprawdzenia skryptu. Ręcznie: biblioteka, przesunięcie strony, paski, profile, arkusz wyglądu.
 
 - Opublikowana wersja w WebKicie na macOS: import, otwarcie książki bez sieci, brak obcych połączeń (`tests/live.mjs`).
 - Opublikowana wersja w Safari na iOS (symulator): instalacja na ekranie głównym, ikona, pełny ekran, import EPUB z aplikacji Pliki, przesuwanie stron, powrót na tę samą stronę po zabiciu procesu.
 
 - Aktualizacja zainstalowanej aplikacji z 1.0 do 1.0.1 na iOS (symulator): komunikat w Ustawieniach, biblioteka zachowana.
+
+## Tłumacz
+**Dlaczego tak prosto.** Próba z modelem językowym, który pamięta całą książkę, okazała się zbyt ciężka i nie została opublikowana. Użytkownik wybrał Google Translate i linię między językami.
+
+| Sprawdzenie | Wynik | Gdzie |
+| --- | --- | --- |
+| Autoscroll z tłumaczeniem: błąd kroku p95 | 0,000 px | WebKit, symulator iOS |
+| Granica języków względem linii w autoscrollu | do 0,01 px | WebKit, symulator iOS |
+| Granica względem linii przy spokojnym przewijaniu palcem | zwykle 1–5 px, po zatrzymaniu 0 | nagranie z symulatora iOS |
+
+Przy przewijaniu palcem iOS przesuwa tekst sam, a skrypt odpowiada ok. 40 ms później. Granica wyprzedza więc ruch o 25 ms. Przy szybkim machnięciu nadal widać opóźnienie.
+
+**Niesprawdzone:** prawdziwe tłumaczenie Google (testy używają zastępczego), prawdziwy telefon, bateria.
+
+**Ograniczenia:** akapit ma wysokość dłuższej wersji, więc pod krótszą zostaje przerwa. Zaznaczenie w polskim tekście obejmuje cały akapit. Zaznaczony fragment krótszy niż akapit widać tylko w oryginale.
 
 ## Lektor
 **Dlaczego głos z chmury.** Pierwsza próba tworzyła mowę w telefonie. Na iPhonie użytkownika przez 20 minut bateria spadła z 47% do 32%, telefon mocno się nagrzał, a po zablokowaniu ekranu dźwięk stawał od razu (5 z 5 razy). Tryb oszczędny dodawał też zniekształcone dźwięki. Użytkownik wybrał głos Google, Algieba, polski i angielski (USA, Wielka Brytania).
@@ -66,6 +81,8 @@ Do tego służy [checklista](docs/IPHONE_CHECKLIST.md).
 | Pasek statusu zostawał w kolorze poprzedniego motywu | iOS pobiera jego kolor z przypiętej warstwy tylko raz; czytnik nie jest już `position: fixed` |
 | Pasek statusu miał inny odcień niż strona w motywie ciemnym i własnym | iOS maluje go kolorem `body`, a tło książki trafiało tylko na `html`; `body` dziedziczy teraz tło |
 | Poprzednie zdanie Lektora i usunięte zaznaczenia zostawały na ekranie iOS | WebKit nie odświeża miejsca po podmianie ani usunięciu obiektu Highlight, tylko po jego opróżnieniu |
+| Granica tłumaczenia mijała się z linią po otwarciu książki | czytnik wchodził z animacją skali, a pomiary w jej trakcie są zaniżone |
+| Granica tłumaczenia była przesunięta o 62 px | liczona od wysokości ekranu, a iOS potrafi przesunąć całą stronę; teraz mierzona od linii |
 | Lektor nie podświetlał zdania | WebKit nie rysuje zaznaczeń na tekście z `user-select: none` |
 | Kolor zaznaczeń nie działał | był wpisany na stałe w CSS |
 

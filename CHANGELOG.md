@@ -1,5 +1,11 @@
 # Zmiany
 
+## 1.2.0 (2026-12-27)
+- Tłumacz: ikona w dolnym pasku książki tłumaczy ją na polski kilka akapitów naprzód. Nad cienką linią jest polski, pod nią oryginał.
+- Działa w przewijaniu, autoscrollu, RSVP i u Lektora, który czyta wtedy po polsku. Na czas tłumaczenia widok stron zmienia się w przewijanie.
+- *Ustawienia → Tłumacz*: ten sam klucz Google co u Lektora, zużycie w miesiącu i zapisane tłumaczenia. Przetłumaczone akapity działają offline i nie zużywają znaków drugi raz.
+- Otwierana książka nie jest już skalowana, dzięki czemu tekst od razu trafia dokładnie na swoje miejsce.
+
 ## 1.1.0 (2026-12-26)
 - Lektor: czwarty tryb w czytniku. Czyta od miejsca, w którym jesteś, podświetla zdanie, przewija tekst i działa przy zablokowanym ekranie.
 - Dotknięcie pauzuje. Na pauzie dotknięcie zdania czyta od niego, a przyciski cofają o zdanie lub akapit.

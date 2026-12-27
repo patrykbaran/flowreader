@@ -5,7 +5,7 @@ import { men, women } from '../data/speech'
 import { fontOf, fonts, themes } from '../reader/typography'
 import { Group, Icon, Row, Segmented, SliderRow, Switch } from '../ui/kit'
 
-type P = { value: ReadingSettings; onChange: (p: Partial<ReadingSettings>) => void; ownFonts?: boolean; english?: boolean }
+type P = { value: ReadingSettings; onChange: (p: Partial<ReadingSettings>) => void; ownFonts?: boolean; english?: boolean; translated?: boolean }
 const n = (v: number, d = 2) => v.toLocaleString('pl', { minimumFractionDigits: 0, maximumFractionDigits: d })
 const pct = (v: number) => Math.round(v * 100) + '%'
 const range = (k: keyof typeof limits) => ({ min: limits[k][0], max: limits[k][1] })
@@ -64,8 +64,8 @@ export function ThemePane({ value: s, onChange }: P) {
   </>
 }
 
-export function ClassicPane({ value: s, onChange }: P) {
-  return <Group>
+export function ClassicPane({ value: s, onChange, translated }: P) {
+  return <Group foot={translated && s.flow === 'paged' ? 'Tłumaczenie działa w przewijaniu. Strony wrócą, gdy je wyłączysz.' : undefined}>
     <div className="srow"><Segmented label="Układ" value={s.flow} options={[['paged', 'Strony'], ['scroll', 'Przewijanie']]} onChange={(flow) => onChange({ flow })} /></div>
     {s.flow === 'paged' && <Row title="Dotknięcie krawędzi zmienia stronę"><Switch label="Dotknięcie krawędzi zmienia stronę" on={s.tapTurn} onChange={(tapTurn) => onChange({ tapTurn })} /></Row>}
   </Group>

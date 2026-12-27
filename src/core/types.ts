@@ -126,7 +126,7 @@ export interface ReadingSettings {
 export interface Profile { id: string; name: string; order: number; settings: ReadingSettings }
 
 /** What the reader looked like when this book was last open: profile + unsaved temporary changes. */
-export interface BookState { bookId: string; profileId: string; draft: Partial<ReadingSettings>; mode: Mode }
+export interface BookState { bookId: string; profileId: string; draft: Partial<ReadingSettings>; mode: Mode; translate?: boolean }
 
 export interface Session {
   id: string

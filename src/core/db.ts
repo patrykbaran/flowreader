@@ -16,6 +16,8 @@ export interface Schema extends DBSchema {
   kv: { key: string; value: { key: string; value: unknown } }
   /** Sentences already read aloud: [book, voice, section, start, end]. */
   speech: { key: [string, string, number, number, number]; value: { id: [string, string, number, number, number]; at: number; size: number; data: ArrayBuffer }; indexes: { age: [number, number] } }
+  /** Translated paragraphs: [book, section, start in the original]. */
+  translations: { key: [string, number, number]; value: { id: [string, number, number]; text: string } }
 }
 export type Store = StoreNames<Schema>
 
@@ -41,6 +43,7 @@ const migrations: ((db: IDBPDatabase<Schema>) => void)[] = [
   },
   // The size is part of the index, so all sizes can be added up without loading any sound.
   (db) => { db.createObjectStore('speech', { keyPath: 'id' }).createIndex('age', ['at', 'size']) },
+  (db) => { db.createObjectStore('translations', { keyPath: 'id' }) },
 ]
 export const DB_VERSION = migrations.length
 
@@ -103,11 +106,12 @@ export async function setApp(p: Partial<AppSettings>) {
 
 const span = (id: string) => IDBKeyRange.bound([id], [id, []])
 export async function deleteBook(id: string) {
-  const tx = (await db()).transaction(['books', 'sections', 'resources', 'covers', 'files', 'positions', 'states', 'annotations', 'speech'], 'readwrite')
+  const tx = (await db()).transaction(['books', 'sections', 'resources', 'covers', 'files', 'positions', 'states', 'annotations', 'speech', 'translations'], 'readwrite')
   tx.objectStore('books').delete(id)
   tx.objectStore('sections').delete(span(id))
   tx.objectStore('resources').delete(span(id))
   tx.objectStore('speech').delete(span(id))
+  tx.objectStore('translations').delete(span(id))
   for (const s of ['covers', 'files', 'positions', 'states'] as const) tx.objectStore(s).delete(id)
   const a = tx.objectStore('annotations')
   for (const k of await a.index('bookId').getAllKeys(id)) a.delete(k)

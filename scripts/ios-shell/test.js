@@ -50,6 +50,19 @@
     log('RSVP', { wpm: Math.round(wpm), pivotSpread: +(Math.max(...xs) - Math.min(...xs)).toFixed(2) }); ok('rsvp tempo', Math.abs(wpm - 600) < 18); ok('pivot still', Math.max(...xs) - Math.min(...xs) < 0.7)
     r.revert(); await r.setMode('classic'); await r.go({ s: L, o: 0 }, false); await r.putAnnotation({ id: 'sim', bookId: r.book.id, type: 'highlight', s: L, o: 120, end: 220, text: 'x', note: '', createdAt: 1 }); ok('highlight registered', CSS.highlights?.get('fr-hl')?.size === 1)
     r.set({ chrome: false }); log('INSETS', getComputedStyle(document.querySelector('.reader')).paddingTop, getComputedStyle(document.querySelector('.reader')).paddingBottom)
+    // Translation: a stand-in for Google, the edge of the translation has to sit on the line in every frame.
+    press('Wróć do biblioteki'); await wait(700); localStorage.setItem('lektor-klucz', 'x')
+    const web = window.fetch; window.fetch = async (u, i) => String(u).includes('googleapis') ? (await wait(200), Response.json({ data: { translations: JSON.parse(i.body).q.map((x) => ({ translatedText: x.replace(/\p{L}+/gu, (w) => w + 'ął') })) } })) : web(u, i)
+    document.querySelector('.tile[aria-label^=Alice]').click(); await until(() => window.reader && window.reader !== r && window.reader.get().ready)
+    const q = window.reader, K = q.book.sections.findIndex((x, i) => i > 1 && x.chars > 6000), line = () => { const b = document.querySelector('.rule').getBoundingClientRect(); return (b.top + b.bottom) / 2 }
+    await q.setProfile('classic'); await q.go({ s: K, o: 2500 }, false); const at = JSON.stringify(q.get().pos); await q.setTranslate(true)
+    const off = () => { const el = [...document.querySelectorAll('.tr')].find((x) => x.style.clipPath); return el ? Math.abs(el.getBoundingClientRect().bottom - parseFloat(/([\d.]+)px\)$|([\d.]+)px 0(?:px)?\)$/.exec(el.style.clipPath)?.slice(1).find(Boolean)) - line()) : NaN }
+    await until(() => off() < 1).catch(() => log('STATE', { ...q.get().pos, on: q.get().translate, mode: q.get().mode, line: line(), spans: [...document.querySelectorAll('.tr')].map((x) => { const b = x.getBoundingClientRect(); return [Math.round(b.top), Math.round(b.bottom), x.style.clipPath || x.style.visibility] }), text: document.querySelector('.reader')?.innerText.slice(0, 200) })); ok('translation up to the line', JSON.stringify(q.get().pos) === at, { off: +off().toFixed(2), clip: [...document.querySelectorAll('.tr')].map((x) => x.style.clipPath).filter(Boolean) }); await wait(1500)
+    q.update({ autoWpm: 300 }); await q.setMode('auto'); q.play(); await wait(1500); let worst = 0, seen = 0
+    const sm = []; for (let l = await raf(), k = 0; k < 480; k++) { const el = q.view.items[0].el, y = el.getBoundingClientRect().top, n = await raf(); if (el.isConnected) sm.push([n - l, y - el.getBoundingClientRect().top]); l = n; const d = off(); if (!Number.isNaN(d)) { seen++; worst = Math.max(worst, d) } }
+    const er = sm.map((x) => Math.abs(x[1] - q.auto.speed * x[0] / 1000)).sort((a, b) => a - b), fr = sm.map((x) => x[0]).sort((a, b) => a - b)
+    log('TRANSLATED AUTOSCROLL', { frames: sm.length, p95: +fr[Math.floor(fr.length * 0.95)].toFixed(1), errP95: +er[Math.floor(er.length * 0.95)].toFixed(3), errMax: +er.at(-1).toFixed(2), lineOff: +worst.toFixed(3), seen })
+    ok('translated autoscroll', er[Math.floor(er.length * 0.95)] < 0.5 && worst < 1 && seen > 200); q.halt(); await q.setMode('classic')
     log('DONE')
   } catch (e) { log('FAIL exception', String(e), e.stack ?? '') }
 })()

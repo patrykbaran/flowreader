@@ -15,6 +15,7 @@
 - Podział na słowa dla języków bez spacji (chiński, japoński, tajski) w RSVP i licznikach.
 - Pismo od prawej do lewej w trybie stron.
 - Skróty klawiatury na iPadzie.
+- Tłumacz: inne języki niż polski; dotknięcie akapitu pokazuje na chwilę oryginał.
 - Lektor: własny limit znaków, także płatny, jeśli 900 tys. miesięcznie okaże się za mało. Minutnik snu.
 
 ## Na przyszłość, celowo niezaczęte
