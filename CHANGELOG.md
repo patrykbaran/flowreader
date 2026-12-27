@@ -1,5 +1,8 @@
 # Zmiany
 
+## 1.2.1 (2026-12-27)
+- Tłumacz włączony na początku książki, przy samej okładce, od razu tłumaczy tekst za nią. Wcześniej czekał, aż czytelnik przewinie dalej.
+
 ## 1.2.0 (2026-12-27)
 - Tłumacz: ikona w dolnym pasku książki tłumaczy ją na polski kilka akapitów naprzód. Nad cienką linią jest polski, pod nią oryginał.
 - Działa w przewijaniu, autoscrollu, RSVP i u Lektora, który czyta wtedy po polsku. Na czas tłumaczenia widok stron zmienia się w przewijanie.

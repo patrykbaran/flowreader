@@ -273,6 +273,8 @@ export class ScrollView {
           break
         }
         this.trim()
+        // A chapter added here has not been asked for yet, and after a cover nothing else would do it.
+        if (!this.dead) this.want()
       } while (this.again && !this.dead)
     } finally { this.busy = false }
   }

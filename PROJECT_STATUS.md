@@ -1,6 +1,6 @@
 # Stan projektu
 
-Aktualizacja: 27 grudnia 2026. Opublikowana jest wersja 1.2.0 z tłumaczem: https://patrykbaran.github.io/flowreader/.
+Aktualizacja: 27 grudnia 2026. Opublikowana jest wersja 1.2.1 z tłumaczem: https://patrykbaran.github.io/flowreader/.
 
 ## Gotowe
 Biblioteka, import EPUB i TXT, cztery tryby (klasyczny, autoscroll, RSVP, Lektor), tłumaczenie na polski, wspólna pozycja, profile, wyszukiwanie, zakładki, zaznaczenia, notatki, przypisy, statystyki i cele, kopia zapasowa, tryb offline, aktualizacje.
@@ -25,6 +25,8 @@ Komputer testowy to Mac z procesorem Intel i9. Czasy na telefonie będą inne.
 ## Testy
 - Jednostkowe: 60 z 60 (27 grudnia, wersja 1.2.0).
 - WebKit na macOS: 38 testów (27 grudnia, wersja 1.2.0). W pełnym przebiegu 36 z 38: jeden test miał błąd we własnym kodzie, a w autoscrollu z tłumaczeniem raz zdarzyła się klatka 1,4 s przy obciążonym komputerze. Po poprawce oba przeszły po 3 razy z rzędu. W zestawie jest pięć prawdziwych książek, praca offline przy wyłączonym serwerze, nagłe zamknięcie, złośliwy EPUB, bomba ZIP, DRM i odtworzenie kopii.
+- Po poprawce tłumacza przy okładce (27 grudnia, wersja 1.2.1): jednostkowe 60 z 60. Pełny przebieg WebKit 38 z 39, zawiódł tylko nowy test przez błąd w sprawdzeniu; po zmianie przeszedł 2 razy. Test RSVP i Lektora po polsku zawodził czasem tak samo przed poprawką i po niej, bo mierzył tekst w trakcie przewijania do nowego zdania (najwyżej 0,13 s); teraz czeka na jego koniec. Symulator iOS: 25 sprawdzeń, bez błędów.
+- Klucz Google: opublikowana wersja wysyła go do Cloud Translation (celowo błędny klucz daje 400 „API key not valid”). Odmowa 403 `ACCESS_DENIED` z prawdziwym kluczem pochodzi od Google, przyczyna nieznana.
 - WebKit iOS w symulatorze iPhone'a 17 Pro: wszystkie sprawdzenia skryptu. Ręcznie: biblioteka, przesunięcie strony, paski, profile, arkusz wyglądu.
 
 - Opublikowana wersja w WebKicie na macOS: import, otwarcie książki bez sieci, brak obcych połączeń (`tests/live.mjs`).

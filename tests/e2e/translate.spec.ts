@@ -114,12 +114,15 @@ test('translation: RSVP and the narrator go on in Polish from the same place', a
   expect(await place(page)).toBeGreaterThan(q + 40); expect((await state(page)).pos.s).toBe(1)
   await page.evaluate(() => window.reader.setMode('voice')); await translated(page); await page.getByRole('button', { name: 'Słuchaj' }).click()
   await expect.poll(() => page.evaluate(() => window.asked.filter((x) => x.url.includes('texttospeech')).length)).toBeGreaterThan(1); await page.waitForTimeout(1500)
-  const v = await page.evaluate((LINE) => {
+  const said = () => page.evaluate((LINE) => {
     const h = [...CSS.highlights.get('fr-say')!][0] as StaticRange, r = document.createRange(); r.setStart(h.startContainer, h.startOffset); r.setEnd(h.endContainer, h.endOffset)
     const say = window.asked.find((x) => x.url.includes('texttospeech'))!.body
     return { inPolish: !!h.startContainer.parentElement!.closest('.tr'), text: r.toString(), bottom: r.getBoundingClientRect().bottom, line: innerHeight * LINE, voice: say.voice.languageCode, said: say.input.text }
   }, LINE)
-  expect(v.voice).toBe('pl-PL'); expect(v.said).toMatch(/ął/); expect(v.inPolish).toBe(true); expect(v.text).toMatch(/ął/); expect(v.bottom).toBeLessThan(v.line)
+  const v = await said()
+  expect(v.voice).toBe('pl-PL'); expect(v.said).toMatch(/ął/); expect(v.inPolish).toBe(true); expect(v.text).toMatch(/ął/)
+  // Each new sentence slides into place for a moment, so a single measurement may fall into the slide.
+  await expect.poll(async () => { const x = await said(); return x.bottom < x.line }, { intervals: [50] }).toBe(true)
 })
 
 test('translation: lost connection shows the original and recovers, a blocked key explains itself', async ({ page }) => {
@@ -157,4 +160,17 @@ test('translation: a paragraph selected in Polish can be highlighted, and it sta
   const [en, pl] = await marked(); expect(pl).toBe(text); expect(en.replace(/\p{L}+/gu, (w) => w + 'ął')).toBe(pl)
   await page.evaluate(() => window.reader.setTranslate(false)); await page.evaluate(() => window.reader.setTranslate(true)); await translated(page)
   await expect.poll(async () => (await marked()).length).toBe(2)
+})
+
+test('translation: the text after a cover picture is fetched without a gesture', async ({ page }) => {
+  await google(page)
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64')
+  await add(page, 'c.epub', epub({
+    title: 'English Novel', chapters: [{ title: '', body: '<p><img src="c.png" alt="" style="width:100%;height:500px"/></p>' }, ...chapters(2, 24)],
+    extra: { 'OPS/c.png': png }, manifest: '<item id="png" href="c.png" media-type="image/png"/>',
+  })); await openBook(page, 'English Novel')
+  await page.evaluate(() => window.reader.setTranslate(true))
+  const start = chapters(1, 1)[0].body.slice(3, 40)
+  await expect.poll(async () => (await asked(page)).some((x) => x.body.q.some((q: string) => q.startsWith(start))), { timeout: 6000 }).toBe(true)
+  await expect(page.locator('.tr').first()).toBeVisible()
 })
