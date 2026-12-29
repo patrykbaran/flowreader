@@ -3,9 +3,9 @@ import react from '@vitejs/plugin-react'
 import { createHash } from 'node:crypto'
 import { readFileSync, readdirSync } from 'node:fs'
 
-// The outside addresses belong to the narrator and the translator. They get only the text being heard or translated, and only with the reader's own key.
+// The one outside address is the narrator's: it gets the sentence being listened to, and only with the reader's own key.
 const csp = [
-  "default-src 'none'", "script-src 'self'", "style-src 'self' 'unsafe-inline'", "img-src 'self' blob: data:", "font-src 'self' data:", "connect-src 'self' https://texttospeech.googleapis.com https://translation.googleapis.com", "media-src blob:",
+  "default-src 'none'", "script-src 'self'", "style-src 'self' 'unsafe-inline'", "img-src 'self' blob: data:", "font-src 'self' data:", "connect-src 'self' https://texttospeech.googleapis.com", "media-src blob:",
   "worker-src 'self'", "manifest-src 'self'", "base-uri 'none'", "form-action 'none'",
 ].join('; ')
 

@@ -1,9 +1,9 @@
 # Stan projektu
 
-Aktualizacja: 27 grudnia 2026. Opublikowana jest wersja 1.2.1 z tłumaczem: https://patrykbaran.github.io/flowreader/.
+Aktualizacja: 29 grudnia 2026. Opublikowana jest wersja 1.2.2: Lektor jest, tłumacz z 1.2.0 i 1.2.1 został wycofany: https://patrykbaran.github.io/flowreader/.
 
 ## Gotowe
-Biblioteka, import EPUB i TXT, cztery tryby (klasyczny, autoscroll, RSVP, Lektor), tłumaczenie na polski, wspólna pozycja, profile, wyszukiwanie, zakładki, zaznaczenia, notatki, przypisy, statystyki i cele, kopia zapasowa, tryb offline, aktualizacje.
+Biblioteka, import EPUB i TXT, cztery tryby (klasyczny, autoscroll, RSVP, Lektor), wspólna pozycja, profile, wyszukiwanie, zakładki, zaznaczenia, notatki, przypisy, statystyki i cele, kopia zapasowa, tryb offline, aktualizacje.
 
 ## Kryteria i wyniki
 | Kryterium | Cel | Wynik | Gdzie |
@@ -23,10 +23,8 @@ Biblioteka, import EPUB i TXT, cztery tryby (klasyczny, autoscroll, RSVP, Lektor
 Komputer testowy to Mac z procesorem Intel i9. Czasy na telefonie będą inne.
 
 ## Testy
-- Jednostkowe: 60 z 60 (27 grudnia, wersja 1.2.0).
-- WebKit na macOS: 38 testów (27 grudnia, wersja 1.2.0). W pełnym przebiegu 36 z 38: jeden test miał błąd we własnym kodzie, a w autoscrollu z tłumaczeniem raz zdarzyła się klatka 1,4 s przy obciążonym komputerze. Po poprawce oba przeszły po 3 razy z rzędu. W zestawie jest pięć prawdziwych książek, praca offline przy wyłączonym serwerze, nagłe zamknięcie, złośliwy EPUB, bomba ZIP, DRM i odtworzenie kopii.
-- Po poprawce tłumacza przy okładce (27 grudnia, wersja 1.2.1): jednostkowe 60 z 60. Pełny przebieg WebKit 38 z 39, zawiódł tylko nowy test przez błąd w sprawdzeniu; po zmianie przeszedł 2 razy. Test RSVP i Lektora po polsku zawodził czasem tak samo przed poprawką i po niej, bo mierzył tekst w trakcie przewijania do nowego zdania (najwyżej 0,13 s); teraz czeka na jego koniec. Symulator iOS: 25 sprawdzeń, bez błędów.
-- Klucz Google: opublikowana wersja wysyła go do Cloud Translation (celowo błędny klucz daje 400 „API key not valid”). Odmowa 403 `ACCESS_DENIED` z prawdziwym kluczem pochodzi od Google, przyczyna nieznana.
+- Jednostkowe: 53 z 53 (29 grudnia, wersja 1.2.2).
+- WebKit na macOS: 32 z 32 (29 grudnia, wersja 1.2.2), w tym pięć prawdziwych książek, praca offline przy wyłączonym serwerze, nagłe zamknięcie, złośliwy EPUB, bomba ZIP, DRM i odtworzenie kopii.
 - WebKit iOS w symulatorze iPhone'a 17 Pro: wszystkie sprawdzenia skryptu. Ręcznie: biblioteka, przesunięcie strony, paski, profile, arkusz wyglądu.
 
 - Opublikowana wersja w WebKicie na macOS: import, otwarcie książki bez sieci, brak obcych połączeń (`tests/live.mjs`).
@@ -34,20 +32,12 @@ Komputer testowy to Mac z procesorem Intel i9. Czasy na telefonie będą inne.
 
 - Aktualizacja zainstalowanej aplikacji z 1.0 do 1.0.1 na iOS (symulator): komunikat w Ustawieniach, biblioteka zachowana.
 
-## Tłumacz
-**Dlaczego tak prosto.** Próba z modelem językowym, który pamięta całą książkę, okazała się zbyt ciężka i nie została opublikowana. Użytkownik wybrał Google Translate i linię między językami.
+- Aktualizacja z 1.2.1 do 1.2.2 w WebKicie na macOS: książka, miejsce i klucz zostają. Czyste 1.1.0 po 1.2.1 nie otwiera biblioteki, bo ma niższą wersję bazy, dlatego krok bazy tłumacza zostaje w `core/db.ts`.
 
-| Sprawdzenie | Wynik | Gdzie |
-| --- | --- | --- |
-| Autoscroll z tłumaczeniem: błąd kroku p95 | 0,000 px | WebKit, symulator iOS |
-| Granica języków względem linii w autoscrollu | do 0,01 px | WebKit, symulator iOS |
-| Granica względem linii przy spokojnym przewijaniu palcem | zwykle 1–5 px, po zatrzymaniu 0 | nagranie z symulatora iOS |
+- Myślniki u Lektora na pięciu prawdziwych książkach: po poprawce zostają tylko łączniki, zakresy i numery (w „Lalce” zmienia się 3620 z 5531 akapitów). Niesprawdzone z prawdziwym głosem Google.
 
-Przy przewijaniu palcem iOS przesuwa tekst sam, a skrypt odpowiada ok. 40 ms później. Granica wyprzedza więc ruch o 25 ms. Przy szybkim machnięciu nadal widać opóźnienie.
-
-**Niesprawdzone:** prawdziwe tłumaczenie Google (testy używają zastępczego), prawdziwy telefon, bateria.
-
-**Ograniczenia:** akapit ma wysokość dłuższej wersji, więc pod krótszą zostaje przerwa. Zaznaczenie w polskim tekście obejmuje cały akapit. Zaznaczony fragment krótszy niż akapit widać tylko w oryginale.
+## Tłumacz (wycofany)
+Działał w testach z podstawionym Google (polski nad cienką linią, oryginał pod nią), ale na koncie użytkownika Cloud Translation odmawiało: 403 `ACCESS_DENIED`, mimo że Lektor działał z tym samym kluczem. Przyczyna nieznana. Użytkownik zdecydował o cofnięciu. Kod jest w historii, w commicie `d673d0a`.
 
 ## Lektor
 **Dlaczego głos z chmury.** Pierwsza próba tworzyła mowę w telefonie. Na iPhonie użytkownika przez 20 minut bateria spadła z 47% do 32%, telefon mocno się nagrzał, a po zablokowaniu ekranu dźwięk stawał od razu (5 z 5 razy). Tryb oszczędny dodawał też zniekształcone dźwięki. Użytkownik wybrał głos Google, Algieba, polski i angielski (USA, Wielka Brytania).
@@ -83,8 +73,6 @@ Do tego służy [checklista](docs/IPHONE_CHECKLIST.md).
 | Pasek statusu zostawał w kolorze poprzedniego motywu | iOS pobiera jego kolor z przypiętej warstwy tylko raz; czytnik nie jest już `position: fixed` |
 | Pasek statusu miał inny odcień niż strona w motywie ciemnym i własnym | iOS maluje go kolorem `body`, a tło książki trafiało tylko na `html`; `body` dziedziczy teraz tło |
 | Poprzednie zdanie Lektora i usunięte zaznaczenia zostawały na ekranie iOS | WebKit nie odświeża miejsca po podmianie ani usunięciu obiektu Highlight, tylko po jego opróżnieniu |
-| Granica tłumaczenia mijała się z linią po otwarciu książki | czytnik wchodził z animacją skali, a pomiary w jej trakcie są zaniżone |
-| Granica tłumaczenia była przesunięta o 62 px | liczona od wysokości ekranu, a iOS potrafi przesunąć całą stronę; teraz mierzona od linii |
 | Lektor nie podświetlał zdania | WebKit nie rysuje zaznaczeń na tekście z `user-select: none` |
 | Kolor zaznaczeń nie działał | był wpisany na stałe w CSS |
 

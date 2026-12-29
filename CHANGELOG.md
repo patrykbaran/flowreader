@@ -1,5 +1,11 @@
 # Zmiany
 
+## 1.2.2 (2026-12-29)
+- Lektor nie czyta myślników w dialogach jako „minus”. W ich miejscu robi krótką pauzę, a słowa z łącznikiem, zakresy lat i liczby ujemne zostają bez zmian.
+- Zdania z myślnikami nagrane wcześniej Lektor pobierze jeszcze raz, gdy znów do nich dojdzie.
+- Usunięty tłumacz. Aplikacja działa jak w 1.1.0, z Lektorem i jego kluczem Google.
+- Biblioteka, pozycje i nagrania z wersji 1.2.0 i 1.2.1 zostają bez zmian.
+
 ## 1.2.1 (2026-12-27)
 - Tłumacz włączony na początku książki, przy samej okładce, od razu tłumaczy tekst za nią. Wcześniej czekał, aż czytelnik przewinie dalej.
 

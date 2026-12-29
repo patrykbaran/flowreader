@@ -1,7 +1,6 @@
 /* Not fixed: iOS samples the status bar color from a fixed layer once and never again, so theme changes would not reach it. */
 .reader { position: absolute; z-index: 10; inset: 0; overflow: hidden; background: var(--bg); color: var(--fg); padding: var(--st) var(--sr) var(--sb) var(--sl); animation: open .32s var(--ease) }
-/* No scaling here: text is placed and measured while the reader opens. */
-@keyframes open { from { opacity: 0 } }
+@keyframes open { from { opacity: 0; transform: scale(.97) } }
 .host { position: absolute; inset: 0; transition: opacity .18s } .host.swap { opacity: 0; transition: none }
 .dim { position: absolute; inset: 0; background: #000; opacity: var(--r-dim, 0); pointer-events: none }
 
@@ -37,12 +36,6 @@
 .focus { position: absolute; inset: 0; pointer-events: none; transition: opacity .35s } .focus.off { opacity: .35 } .focus i { position: absolute; left: 0; right: 0; background: var(--bg); opacity: var(--fd) } .focus i:first-child { top: 0; height: var(--from) } .focus i:last-child { top: calc(var(--from) + var(--band)); bottom: 0 }
 .thin { position: absolute; left: 0; right: 0; bottom: 0; height: 2px } .thin i { display: block; height: 100%; background: var(--fg); opacity: .22 }
 
-/* Translation: a second layer exactly over the original, revealed above the line. */
-.trb { position: relative } .trw { display: block }
-.bk .tr { position: absolute; inset: 0 -6px auto; min-height: 100%; box-sizing: border-box; background: var(--bg); white-space: pre-line } .bk .tr.new { animation: fade .3s }
-.rule { position: absolute; left: 0; right: 0; height: 1px; margin-top: -.5px; background: var(--fg); opacity: .22; pointer-events: none }
-.by { position: absolute; right: max(14px, var(--sr)); top: calc(67% + 5px); font-size: 11px; color: color-mix(in srgb, var(--fg) 48%, var(--bg)); background: var(--bg); padding: 1px 4px; opacity: 0; transition: opacity .2s; pointer-events: none } .by.in { opacity: 1 }
-
 /* RSVP */
 .rsvp { position: absolute; inset: 0; touch-action: none; user-select: none; -webkit-user-select: none; font-family: var(--r-font); font-weight: var(--r-weight); letter-spacing: var(--r-letter) }
 .rsvp-stage { position: absolute; left: 0; right: 0; top: 34%; height: calc(var(--w-size) * 2.1) } .rsvp-word { position: absolute; left: 38%; top: 50%; font-size: var(--w-size); line-height: 1; white-space: pre; transform: translateY(-50%) }
@@ -56,8 +49,7 @@
 .bar-bottom { bottom: 0; padding: 14px calc(18px + var(--sr)) calc(max(var(--sb), 12px) + 2px) calc(18px + var(--sl)); transform: translateY(18px); border-top: .5px solid color-mix(in srgb, var(--fg) 12%, transparent); display: grid; gap: 12px; justify-items: stretch } .bar-bottom > * { width: 100%; max-width: 560px; justify-self: center }
 .on { opacity: 1; transform: none; pointer-events: auto }
 .scrub > div { display: flex; justify-content: space-between; gap: 14px; font-size: 12px; color: var(--fg2); font-variant-numeric: tabular-nums } .scrub span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis } .scrub .slider { height: 26px } .scrub .slider::-webkit-slider-thumb { width: 18px; height: 18px; margin-top: -7px }
-.tools { display: flex; justify-content: space-between; align-items: center; margin: -2px 0 } .prof { display: flex; align-items: center; gap: 7px; min-height: 44px; font-weight: 550; min-width: 0 } .prof span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap } .trans { margin-left: auto } .trans.lit { background: var(--fg); color: var(--bg); border-radius: 50% }
-.prof small { color: var(--fg2); font-weight: 400 }
+.tools { display: flex; justify-content: space-between; align-items: center; margin: -2px 0 } .prof { display: flex; align-items: center; gap: 7px; min-height: 44px; font-weight: 550; min-width: 0 } .prof span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap } .prof small { color: var(--fg2); font-weight: 400 }
 .transport { display: grid; gap: 10px; justify-items: center } .transport p { font-size: 14px; color: var(--fg2); font-variant-numeric: tabular-nums } .tempo-row { display: flex; align-items: center; gap: 26px } .round { width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; background: color-mix(in srgb, var(--fg) 8%, transparent) } .play { width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; background: var(--fg); color: var(--bg) } .play svg { margin-left: 3px } .round:active, .play:active { opacity: .6 }
 .steps { display: flex; align-items: center; gap: 8px; flex-direction: row; font-size: 14px } .steps span { order: -1; color: var(--fg2); margin-right: 2px } .steps button { padding: 0 14px; min-height: 38px; border-radius: 19px; background: color-mix(in srgb, var(--fg) 8%, transparent) } .steps button:active { opacity: .5 }
 .hud { position: absolute; left: 50%; top: calc(var(--st) + 22px); transform: translateX(-50%); padding: 8px 16px; border-radius: 18px; background: color-mix(in srgb, var(--fg) 88%, var(--bg)); color: var(--bg); font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; opacity: 0; transition: opacity .2s; pointer-events: none; white-space: nowrap } .hud.on { opacity: 1; transform: translateX(-50%); pointer-events: none }

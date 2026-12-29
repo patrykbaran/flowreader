@@ -2,9 +2,9 @@ import 'fake-indexeddb/auto'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { StoredSection } from '../../src/core/types'
 import { db, deleteBook } from '../../src/core/db'
-import { googleKey as speechKey, month, setGoogleKey as setSpeechKey, size } from '../../src/data/google'
-import { clearRecordings, count, LIMIT, recordings, speak, used } from '../../src/data/speech'
+import { clearRecordings, count, LIMIT, month, recordings, setSpeechKey, size, speak, speechKey, used } from '../../src/data/speech'
 import { speechLanguage, speechPlan } from '../../src/reader/speechplan'
+import { spoken } from '../../src/reader/spoken'
 import { RATE, toPcm, trim, wav } from '../../src/reader/wav'
 
 const section = (paras: string[], kinds = 'p'.repeat(paras.length), skips: number[] = []): StoredSection => {
@@ -33,6 +33,20 @@ describe('speech plan', () => {
     const pl = 'Wokulski przypomniał sobie, że dziś i jutro hrabina będzie kwestowała przy grobach. '.repeat(9), en = 'Alice was beginning to get very tired of sitting by her sister on the bank. '.repeat(9)
     expect(['', 'en', 'pl-PL'].map((l) => speechLanguage(pl, l))).toEqual(['pl', 'pl', 'pl']); expect(['', 'en-GB', 'pl'].map((l) => speechLanguage(en, l))).toEqual(['en', 'en', 'en'])
     expect(speechLanguage('Es war einmal ein kleines Mädchen. '.repeat(9), 'de')).toBeNull()
+  })
+})
+
+describe('dashes', () => {
+  it('become the pause they stand for', () => {
+    const cases: [string, string][] = [
+      ['— Dokąd idziesz? — spytał Jan. — Do domu.', 'Dokąd idziesz? spytał Jan. Do domu.'], ['– Nie wiem – odparł.', 'Nie wiem, odparł.'], ['- Tak - rzekł. - Chodź.', 'Tak, rzekł. Chodź.'],
+      ['-Tak -rzekł.', 'Tak, rzekł.'], ['— Dobrze, — mruknął.', 'Dobrze, mruknął.'], ['„— Tak” — pomyślał.', '„Tak”, pomyślał.'], ['„Tak.” — Wstał.', '„Tak.” Wstał.'], ['— Ale ja—', 'Ale ja,'], ['Ale ja —!', 'Ale ja!'],
+      ['the book—or so she thought--was gone', 'the book, or so she thought, was gone'], ['“But I—” said Alice.', '“But I,” said Alice.'], ['"But I—" said Alice.', '"But I," said Alice.'], ['— 5 złotych — powiedział.', '5 złotych, powiedział.'], ['Koniec — — — dalej', 'Koniec, dalej'], ['w latach 1806 - 07', 'w latach 1806–07'],
+    ]
+    for (const [a, b] of cases) expect(spoken(a)).toBe(b)
+  })
+  it('stay where they join words or numbers or mean a minus', () => {
+    for (const t of ['biało-czerwony', 'lata 1939–1945', 'strony 10-15', '1914—1918', 'było -5 stopni', '(–12 °C)', '−3', 'dwu- i trzyletni', 'Kraków–Warszawa', 'well-known', 'Zwykłe zdanie.']) expect(spoken(t)).toBe(t)
   })
 })
 
@@ -69,6 +83,15 @@ describe('Google speech', () => {
     await speak('b1', piece(0), voice); expect(sent).toHaveLength(1); expect(used()).toBe(12)
     await speak('b1', piece(0), { ...voice, name: 'Kore' }); expect(sent).toHaveLength(2)
     const { init } = sent[0]; expect(init.referrerPolicy).toBe('strict-origin'); expect((init.headers as Record<string, string>)['x-goog-api-key']).toBe('k')
+  })
+  it('fetches again only the old recordings that said a dash aloud', async () => {
+    const d = await db(), at = (o: number, text: string) => ({ id: ['b1', 'pl-PL-Algieba', 0, o, o + text.length] as [string, string, number, number, number], at: 1, size: 3, data: new Uint8Array(3).buffer })
+    const talk = '— Tak — rzekł.', plain = 'Biało-czerwony dom.'
+    await d.put('speech', at(0, talk)); await d.put('speech', at(50, plain))
+    await speak('b1', piece(50, plain), voice); expect(sent).toHaveLength(0)
+    await speak('b1', piece(0, talk), voice); expect(sent.map((x) => x.text)).toEqual(['Tak, rzekł.'])
+    await vi.waitFor(async () => expect(await d.count('speech')).toBe(2)); expect(await d.get('speech', at(0, talk).id)).toBeUndefined()
+    await speak('b1', piece(0, talk), voice); expect(sent).toHaveLength(1)
   })
   it('recordings go away with their book only', async () => {
     await speak('b1', piece(0), voice); await speak('b2', piece(0), voice); await vi.waitFor(async () => expect(await recordings()).toBe(20))

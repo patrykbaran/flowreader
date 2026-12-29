@@ -16,7 +16,7 @@ export interface Schema extends DBSchema {
   kv: { key: string; value: { key: string; value: unknown } }
   /** Sentences already read aloud: [book, voice, section, start, end]. */
   speech: { key: [string, string, number, number, number]; value: { id: [string, string, number, number, number]; at: number; size: number; data: ArrayBuffer }; indexes: { age: [number, number] } }
-  /** Translated paragraphs: [book, section, start in the original]. */
+  /** Unused since the translator was withdrawn in 1.2.2. It stays because phones already have it. */
   translations: { key: [string, number, number]; value: { id: [string, number, number]; text: string } }
 }
 export type Store = StoreNames<Schema>
@@ -43,6 +43,7 @@ const migrations: ((db: IDBPDatabase<Schema>) => void)[] = [
   },
   // The size is part of the index, so all sizes can be added up without loading any sound.
   (db) => { db.createObjectStore('speech', { keyPath: 'id' }).createIndex('age', ['at', 'size']) },
+  // From the withdrawn translator. Without this step the version would drop and 1.2 users could not open their library.
   (db) => { db.createObjectStore('translations', { keyPath: 'id' }) },
 ]
 export const DB_VERSION = migrations.length

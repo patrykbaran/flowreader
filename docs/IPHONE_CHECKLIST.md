@@ -46,19 +46,11 @@ Symulator i testy automatyczne nie odtwarzają dotyku, odświeżania 120 Hz, blo
 - [ ] Tryb samolotowy: usłyszany fragment czyta się jeszcze raz.
 - [ ] 30 minut słuchania: bateria (zapisz % przed i po) i temperatura.
 
-## 7. Tłumacz
-- [ ] Prawdziwa książka po angielsku: akapity są po polsku, zanim dojdą do linii.
-- [ ] Autoscroll z tłumaczeniem jest tak samo płynny jak bez niego.
-- [ ] Przewijanie palcem: linia nie odrywa się od granicy języków i nic nie skacze.
-- [ ] RSVP i Lektor zaczynają po polsku w tym samym miejscu.
-- [ ] Tryb samolotowy: przeczytany fragment zostaje po polsku.
-- [ ] *Ustawienia → Tłumacz*: licznik rośnie, a ponowne czytanie go nie zmienia.
-
-## 8. Profile
+## 7. Profile
 - [ ] Zmiana profilu w trakcie czytania nie zmienia miejsca i nie pokazuje ładowania.
 - [ ] Zmiana tymczasowa, zapis do profilu i nowy profil działają zgodnie z nazwą.
 
-## 9. Wygoda
+## 8. Wygoda
 - [ ] 30 minut czytania w ulubionym profilu: oczy, chwyt jedną ręką, temperatura, bateria (zapisz % przed i po).
 - [ ] Przełączniki, suwaki i arkusze wyglądają i reagują jak w iOS.
 - [ ] Duża książka (np. „Wojna i pokój”) otwiera się bez przeładowania aplikacji.

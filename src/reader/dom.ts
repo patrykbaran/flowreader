@@ -109,20 +109,6 @@ export class SectionDom {
     while (lo < hi) { const m = (lo + hi + 1) >> 1; if (this.starts[m] <= o) lo = m; else hi = m - 1 }
     return [this.nodes[lo], Math.max(0, Math.min(o - this.starts[lo], this.nodes[lo].length))]
   }
-  /** First and last text node of a stretch of text. */
-  ends(a: number, b: number): [Text | undefined, Text | undefined] { return [this.locate(a)?.[0], this.locate(Math.max(a, b - 1))?.[0]] }
-  /** Offsets covered by an element, without blank text at its edges. */
-  within(e: Element): [number, number] {
-    const w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT)
-    let from = -1, to = -1
-    for (let n = w.nextNode() as Text | null; n; n = w.nextNode() as Text | null) {
-      const i = n.data.trim() ? this.nodes.indexOf(n) : -1
-      if (i < 0) continue
-      if (from < 0) from = this.starts[i]
-      to = this.starts[i] + n.data.trimEnd().length
-    }
-    return [from, to]
-  }
   /** Screen rectangle of the first visible character at or after o. */
   rectOf(o: number): DOMRect {
     const at = this.locate(Math.min(o, this.length))

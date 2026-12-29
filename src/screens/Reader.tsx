@@ -9,7 +9,7 @@ import { useLive } from '../ui/hooks'
 import { confirm, Group, Icon, IconButton, prompt, Row, Segmented, Sheet, Slider, toast } from '../ui/kit'
 import { ProfileList } from './Profiles'
 import { AutoPane, ClassicPane, RsvpPane, TextPane, ThemePane, VoicePane, WakePane } from './SettingsEditor'
-import { TranslateSheet, VoiceSheet } from './Voice'
+import { VoiceSheet } from './Voice'
 
 const time = (min: number) => (min < 1 ? 'poniżej minuty' : min < 60 ? `${Math.round(min)} min` : `${Math.floor(min / 60)} godz. ${Math.round(min % 60)} min`)
 const pct = (f: number) => (f * 100).toLocaleString('pl', { maximumFractionDigits: f < 0.1 ? 1 : 0 }) + '%'
@@ -33,11 +33,11 @@ function Open({ book, profiles: initial, state, app, onClose }: { book: Book; pr
   const [c, setC] = useState<ReaderController | null>(null)
   const [note, setNote] = useState<{ text: string; at: Position } | null>(null)
   const [ann, setAnn] = useState<Annotation | null>(null)
-  const [key, setKey] = useState<'voice' | 'translate' | null>(null)
+  const [key, setKey] = useState(false)
   useEffect(() => {
     const x = new ReaderController(root.current!, host.current!, book, initial, state, app.defaultProfile, {
       external: (url) => void confirm('Otworzyć stronę w przeglądarce?', url, 'Otwórz').then((ok) => { if (ok) open(url, '_blank', 'noopener,noreferrer') }),
-      note: (text, at) => setNote({ text, at }), annotation: setAnn, needKey: setKey, trouble: toast,
+      note: (text, at) => setNote({ text, at }), annotation: setAnn, needKey: () => setKey(true),
     })
     setC(x)
     if (import.meta.env.DEV || location.hostname.endsWith('.test')) (window as unknown as { reader: unknown }).reader = x
@@ -48,8 +48,7 @@ function Open({ book, profiles: initial, state, app, onClose }: { book: Book; pr
     <div className="reader" ref={root}>
       <div className="host" ref={host} />
       {c && <Chrome c={c} app={app} onClose={onClose} note={note} setNote={setNote} ann={ann} setAnn={setAnn} />}
-      {c && key === 'voice' && <VoiceSheet onClose={() => setKey(null)} onReady={() => c.play()} />}
-      {c && key === 'translate' && <TranslateSheet onClose={() => setKey(null)} onReady={() => void c.setTranslate(true)} />}
+      {c && key && <VoiceSheet onClose={() => setKey(false)} onReady={() => c.play()} />}
     </div>
   )
 }
@@ -59,13 +58,12 @@ function Chrome({ c, app, onClose, note, setNote, ann, setAnn }: { c: ReaderCont
   const [sheet, setSheet] = useState<SheetName>(null)
   const profiles = useLive(listProfiles, ['profiles'])
   useEffect(() => { if (profiles?.length) c.setProfiles(profiles) }, [profiles, c])
-  const st = s.settings, paged = s.mode === 'classic' && st.flow === 'paged' && !s.translate
+  const st = s.settings, paged = s.mode === 'classic' && st.flow === 'paged'
   const show = s.chrome && s.ready && !s.selection
   const band = st.focusLines * st.size * st.line
   const open = (n: SheetName) => { c.halt(); setSheet(n) }
   return <>
     {s.mode === 'auto' && st.focus && <div className={`focus${s.playing ? '' : ' off'}`} style={{ '--from': `calc(${st.focusPos * 100}% - ${st.size * (st.line - 1) * 0.5 + 4}px)`, '--band': `${band + 6}px`, '--fd': st.focusDim } as CSSProperties}><i /><i /></div>}
-    {s.translate && s.mode !== 'rsvp' && <div className={`by${show ? ' in' : ''}`}>Google Translate</div>}
     <div className="dim" />
     {paged && st.header && <div className={`r-head${show ? ' hide' : ''}`}>{s.chapter || c.book.title}</div>}
     {paged && st.footer !== 'none' && s.page && <div className={`r-foot${show ? ' hide' : ''}`}>{st.footer === 'progress' ? pct(s.frac) : pagesLeft(c.book, s)}</div>}
@@ -87,7 +85,6 @@ function Chrome({ c, app, onClose, note, setNote, ann, setAnn }: { c: ReaderCont
       <Segmented<Mode> label="Tryb czytania" value={s.mode} options={Object.entries(modeName) as [Mode, string][]} onChange={(m) => void c.setMode(m)} />
       <div className="tools">
         <button className="prof" onClick={() => open('profiles')}><span>{s.profile.name}</span>{s.dirty && <small>zmieniony</small>}<Icon name="down" size={14} w={2.2} /></button>
-        {c.canTranslate && <button className={`icon-btn trans${s.translate ? ' lit' : ''}`} aria-label="Tłumaczenie na polski" aria-pressed={s.translate} onClick={() => void c.setTranslate(!s.translate)}><Icon name="translate" /></button>}
         <button className="icon-btn" aria-label="Wygląd i ustawienia" onClick={() => open('look')}><Icon name="aa" /></button>
       </div>
     </footer>
@@ -151,7 +148,7 @@ function Scrubber({ c, s }: { c: ReaderController; s: Snapshot }) {
 
 function Look({ c, s, onClose }: { c: ReaderController; s: Snapshot; onClose: () => void }) {
   const [tab, setTab] = useState<'text' | 'theme' | 'mode'>(s.mode === 'classic' ? 'text' : 'mode')
-  const p = { value: s.settings, onChange: (d: Parameters<typeof c.update>[0]) => c.update(d), ownFonts: c.book.fonts.length > 0, english: c.speaksEnglish, translated: s.translate }
+  const p = { value: s.settings, onChange: (d: Parameters<typeof c.update>[0]) => c.update(d), ownFonts: c.book.fonts.length > 0, english: c.speaksEnglish }
   return <Sheet title="Wygląd" onClose={onClose} className="look" action={s.dirty ? <button className="act" onClick={() => c.revert()}>Przywróć</button> : undefined}
     head={<div className="head-pad"><Segmented label="Ustawienia" value={tab} options={[['text', 'Tekst'], ['theme', 'Motyw'], ['mode', modeName[s.mode]]]} onChange={setTab} /></div>}>
     {tab === 'text' && <TextPane {...p} />}

@@ -20,7 +20,7 @@ plik ─► book/ (ZIP w workerze → sanityzacja → tekst + HTML) ─► Index
 | `src/core` | typy, baza, pozycja | nie |
 | `src/book` | import EPUB i TXT, bezpieczeństwo treści | nie |
 | `src/reader` | widoki, autoscroll, RSVP, lektor, typografia, blokada wygaszania | nie |
-| `src/data` | profile, sesje, statystyki, nagrania lektora, tłumaczenia, kopia zapasowa, service worker | nie |
+| `src/data` | profile, sesje, statystyki, nagrania lektora, kopia zapasowa, service worker | nie |
 | `src/ui`, `src/screens` | interfejs | tak |
 
 ## Decyzja 1: własny renderer zamiast gotowego silnika
@@ -68,13 +68,6 @@ Głos powstający w telefonie odpadł: iPhone mocno się grzał, tracił 15% bat
 - `voice.ts` skleja zdania w dłuższe pliki WAV i odtwarza je jednym elementem `<audio>`, dlatego dźwięk nie milknie przy zablokowanym ekranie. Zapas to 5 minut, a na pauzie nic nie jest pobierane.
 - Licznik zatrzymuje nowe zapytania na 900 tys. znaków w miesiącu, przed końcem darmowego miliona.
 
-## Decyzja 6: Tłumacz
-Tłumaczy Google (Cloud Translation, model NMT), całymi akapitami i w paczkach do ok. 4500 znaków. Model językowy z pamięcią całej książki odpadł jako zbyt ciężki.
-- **Warstwa.** Tłumaczenie leży dokładnie na swoim akapicie, na kryjącym tle, a `clip-path` odsłania je do linii. Akapit ma wysokość dłuższej wersji. Oryginał zostaje pod spodem, więc pozycja `{s, o}`, zaznaczenia i wyszukiwanie działają bez zmian, a ruch linii nie przelicza układu strony.
-- **Wyprzedzenie.** `ScrollView` prosi o akapity z ekranu i ok. 1,2 ekranu dalej. Szybkie przewijanie niczego nie pobiera. Tłumaczenie, które przychodzi w trakcie czytania, nie przesuwa czytanego wiersza.
-- **RSVP i Lektor** czytają `TranslatedBook`: przetłumaczony tekst w porcjach po ok. 2500 znaków. Miejsce przelicza się proporcjonalnie w obrębie akapitu, więc po zmianie trybu może się różnić o kilka słów.
-- **Bez sieci** widać oryginał, a pobieranie samo wraca. Lektor czeka, zamiast przechodzić na angielski.
-
 ## Strony
 Kolumny CSS w natywnym przewijaniu z `scroll-snap`, dzięki czemu przesunięciem steruje system. Sąsiednie rozdziały są ułożone z wyprzedzeniem. iOS ignoruje `columns: 1` bez podanej szerokości, dlatego szerokość jest zawsze jawna.
 
@@ -87,7 +80,6 @@ Kolumny CSS w natywnym przewijaniu z `scroll-snap`, dzięki czemu przesunięciem
 | `positions`, `states` | pozycja; profil i zmiany tymczasowe książki |
 | `annotations`, `collections` | zakładki, zaznaczenia, notatki; kolekcje |
 | `speech` | nagrania lektora; poza kopią zapasową, znikają razem z książką |
-| `translations` | przetłumaczone akapity; poza kopią zapasową, znikają razem z książką |
 | `profiles`, `sessions`, `kv` | profile, sesje czytania, ustawienia |
 
 Import to jedna transakcja: książka jest w całości albo wcale. Wersję bazy podnosi się, dopisując krok do `migrations`.
@@ -99,7 +91,7 @@ Książka jest traktowana jak niezaufana strona WWW.
 1. **ZIP**: rozpakowanie w workerze, limit 20 000 plików, 200 MB na plik, 700 MB łącznie i limit stopnia kompresji. Skrypty i multimedia są pomijane.
 2. **HTML**: DOMPurify i własna normalizacja usuwają skrypty, zdarzenia, formularze, ramki i zewnętrzne zasoby.
 3. **CSS**: lista dozwolonych właściwości, prefiks klas i zasięg ograniczony do treści książki.
-4. **CSP**: `default-src 'none'`, skrypty tylko z własnego adresu, połączenia także z `texttospeech.googleapis.com` i `translation.googleapis.com`.
+4. **CSP**: `default-src 'none'`, skrypty tylko z własnego adresu, połączenia także z `texttospeech.googleapis.com`.
 5. **DRM**: zaszyfrowany plik jest odrzucany z wyjaśnieniem.
 6. **Kopia zapasowa**: książki z kopii przechodzą zwykły import od nowa.
 

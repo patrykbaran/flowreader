@@ -15,10 +15,10 @@
 - Podział na słowa dla języków bez spacji (chiński, japoński, tajski) w RSVP i licznikach.
 - Pismo od prawej do lewej w trybie stron.
 - Skróty klawiatury na iPadzie.
-- Tłumacz: inne języki niż polski; dotknięcie akapitu pokazuje na chwilę oryginał.
 - Lektor: własny limit znaków, także płatny, jeśli 900 tys. miesięcznie okaże się za mało. Minutnik snu.
 
 ## Na przyszłość, celowo niezaczęte
-- Streszczenia AI, słownik, tłumaczenia, trening szybkości.
+- Streszczenia AI, słownik, trening szybkości.
+- Tłumacz: gotowy kod w commicie `d673d0a`, wycofany przez odmowę Google (403). Sprawdzona alternatywa to Microsoft Translator: działa prosto z przeglądarki, 2 mln znaków miesięcznie za darmo, wymaga konta Azure z kartą.
 - Punkt zaczepienia jest wspólny: tekst sekcji i pozycja `{s, o}`. Żadna z tych funkcji nie wymaga zmiany modelu danych.
 - Synchronizacja między urządzeniami wymagałaby zewnętrznego miejsca na pliki; dziś zastępuje ją kopia zapasowa.

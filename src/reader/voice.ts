@@ -116,11 +116,7 @@ export class VoiceEngine {
       this.more = null; this.last++
       this.pieces.push(...speechPlan(this.last, sec))
       this.wake()
-    }).catch((e: Error & { kind?: string }) => {
-      if (this.dead || run !== this.run) return
-      this.more = null
-      if (e.kind === 'fatal') { this.failure = e.message; if (this.waiting) this.silence(); this.o.onState() } else this.later()
-    })
+    }).catch(() => { if (run === this.run) this.more = null })
   }
   /** Prepares the missing sentences closest to the listener first, and only while listening. */
   private feed() {
@@ -143,7 +139,7 @@ export class VoiceEngine {
       if (this.dead || run !== this.run) return
       const kind = (e as { kind?: string }).kind
       if (kind === 'fatal') this.failure = (e as Error).message
-      else if (kind === 'later') this.later(); else this.bad.add(i)
+      else if (kind === 'later') { if (!this.retrying) { this.retrying = true; this.timer = window.setTimeout(() => this.again(), Math.min(30, 2 ** this.tries++) * 1000) } } else this.bad.add(i)
     }
     this.busy.delete(i)
     // What is already prepared is still played before a failure stops the voice.
@@ -153,10 +149,6 @@ export class VoiceEngine {
   private wake() {
     if (this.waiting && this.settled(this.i) && this.settled(this.i + 1)) this.next(this.i, 0)
     this.feed(); this.o.onState()
-  }
-  private later() {
-    if (this.retrying) return
-    this.retrying = true; this.timer = window.setTimeout(() => this.again(), Math.min(30, 2 ** this.tries++) * 1000)
   }
   private again() { clearTimeout(this.timer); this.retrying = false; this.feed(); this.o.onState() }
 
