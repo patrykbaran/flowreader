@@ -1,5 +1,8 @@
 # Zmiany
 
+## Strona próbna na telewizor (2026-12-30)
+- `tv/`: osobna strona pod adresem `/flowreader/tv/`. Wbudowany fragment „Lalki”, autoscroll i RSVP, sterowanie pilotem, pomiar płynności. Nie łączy się z siecią i nie zmienia aplikacji w telefonie.
+
 ## 1.2.2 (2026-12-29)
 - Lektor nie czyta myślników w dialogach jako „minus”. W ich miejscu robi krótką pauzę, a słowa z łącznikiem, zakresy lat i liczby ujemne zostają bez zmian.
 - Zdania z myślnikami nagrane wcześniej Lektor pobierze jeszcze raz, gdy znów do nich dojdzie.

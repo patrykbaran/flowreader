@@ -36,6 +36,14 @@ Komputer testowy to Mac z procesorem Intel i9. Czasy na telefonie będą inne.
 
 - Myślniki u Lektora na pięciu prawdziwych książkach: po poprawce zostają tylko łączniki, zakresy i numery (w „Lalce” zmienia się 3620 z 5531 akapitów). Niesprawdzone z prawdziwym głosem Google.
 
+## Telewizor (próba)
+Cel: książka na Android TV, telefon jako pilot, wspólne miejsce. Najpierw osobna strona `tv/`, która sprawdza to, czego nie da się sprawdzić bez telewizora: płynność autoscrolla, czytelność z kanapy i przyciski pilota.
+
+- Chromecast odpada: Google nie obsługuje wysyłania z przeglądarek na iPhonie.
+- Łączenie z telefonem jest dopiero w planie: Firebase na koncie użytkownika, treść zaszyfrowana w telefonie, parowanie kodem z ekranu.
+- Sprawdzone: 3 testy w WebKicie (960 × 540 i 1920 × 1080) oraz ręcznie w Chrome 156 na Macu. **Niesprawdzone: prawdziwy telewizor.**
+- Po decyzji strona próbna znika z repozytorium, tak jak wcześniej próba lektora.
+
 ## Tłumacz (wycofany)
 Działał w testach z podstawionym Google (polski nad cienką linią, oryginał pod nią), ale na koncie użytkownika Cloud Translation odmawiało: 403 `ACCESS_DENIED`, mimo że Lektor działał z tym samym kluczem. Przyczyna nieznana. Użytkownik zdecydował o cofnięciu. Kod jest w historii, w commicie `d673d0a`.
 
