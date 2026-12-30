@@ -7,6 +7,6 @@ export default defineConfig({
     viewport: { width: 402, height: 874 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true, serviceWorkers: 'allow', actionTimeout: 8000 },
   webServer: [
     { command: 'npx vite preview --port 4173 --strictPort', port: 4173, reuseExistingServer: true },
-    { command: 'FLOW_DB=https://test-db.europe-west1.firebasedatabase.app FLOW_OUT=../build/tv-test npx vite build -c tv/vite.config.ts && node tests/proxy.mjs 4173 4199', port: 4199, reuseExistingServer: true },
+    { command: 'FLOW_OUT=../build/tv-trial npx vite build -c tv/vite.config.ts && FLOW_DB=https://test-db.europe-west1.firebasedatabase.app FLOW_OUT=../build/tv-test npx vite build -c tv/vite.config.ts && node tests/proxy.mjs 4173 4199', port: 4199, reuseExistingServer: true },
   ],
 })

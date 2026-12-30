@@ -1,5 +1,8 @@
 # Zmiany
 
+## Strona próbna na telewizor usunięta (2026-12-30)
+- Adres `/flowreader/tv/` już nie działa. Aplikacja na telewizorze ma wszystko u siebie, a wbudowany fragment „Lalki” służy tylko testom. Aplikacja w telefonie bez zmian.
+
 ## 1.3.0 (2026-12-30)
 - Telewizor: *Ustawienia → Telewizor* łączy telefon z FlowReaderem na Android TV kodem z ekranu. Potrzebna jest własna, darmowa baza Firebase.
 - Znak telewizora w dolnym pasku czytnika wysyła książkę i zamienia telefon w pilota: czytanie i pauza, akapit lub zdanie wstecz i dalej, Autoscroll i RSVP, tempo, wielkość tekstu.

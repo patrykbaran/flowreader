@@ -12,11 +12,12 @@ import { execFileSync } from 'node:child_process'
 import { firebase } from './firebase.mjs'
 
 // The television's page, built with a database address, has its own test host. The database answers under /__db on both
-// hosts, because browsers never accept a throwaway certificate for a real .app address.
+// hosts, because browsers never accept a throwaway certificate for a real .app address. The page without an address,
+// with its built-in text, is at /tv/ on the main host.
 const TV = 'tv.flowreader.test', types = { html: 'text/html', js: 'text/javascript', css: 'text/css', woff2: 'font/woff2' }
 const base = firebase()
-function tv(req, res) {
-  const p = path.join('build/tv-test', path.normalize(new URL(req.url, 'https://x').pathname).replace(/\/$/, '/index.html'))
+function tv(root, url, res) {
+  const p = path.join(root, path.normalize(new URL(url, 'https://x').pathname).replace(/\/$/, '/index.html'))
   if (!fs.existsSync(p)) { res.statusCode = 404; res.end(); return }
   res.setHeader('content-type', types[p.split('.').pop()] ?? 'application/octet-stream'); fs.createReadStream(p).pipe(res)
 }
@@ -33,7 +34,8 @@ export async function startProxy({ target, port = 0 }) {
       if (req.url === '/__dump') res.end(base.dump()); else base.handle(req, res)
       return
     }
-    if (req.headers.host === TV) { tv(req, res); return }
+    if (req.headers.host === TV) { tv('build/tv-test', req.url, res); return }
+    if (req.url.startsWith('/tv/')) { tv('build/tv-trial', req.url.slice(3), res); return }
     const up = http.request({ host: 'localhost', port: target, path: req.url, method: req.method, headers: { ...req.headers, host: 'localhost' } }, (r) => {
       res.writeHead(r.statusCode, r.headers); r.pipe(res)
     })

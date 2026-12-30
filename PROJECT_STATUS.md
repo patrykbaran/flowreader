@@ -39,10 +39,13 @@ Komputer testowy to Mac z procesorem Intel i9. Czasy na telefonie będą inne.
 ## Telewizor
 **Połączenie z telefonem (1.3.0, aplikacja na telewizor 0.2).** Sprawdzone w WebKicie na dwóch osobnych przeglądarkach z atrapą bazy Firebase (`tests/firebase.mjs`), 4 testy: parowanie i zły kod, książka z ilustracją, pilot, to samo miejsce w obie strony po zamknięciu obu urządzeń, polecenie wydane w chwili zerwania połączenia, rozłączenie z obu stron, brak czytelnego tekstu w bazie.
 
-- **Niesprawdzone:** prawdziwa baza Firebase, prawdziwy telefon i połączona aplikacja na telewizorze. Potrzebny jest adres bazy użytkownika.
+- Prawdziwa baza Firebase (30 grudnia, opublikowana 1.3.0 i strona telewizora w WebKicie na Macu): parowanie 2,2 s, cała „Lalka” na telewizorze po 1,7 s, polecenia z telefonu po 80–130 ms, miejsce zgodne po powrocie do telefonu, reguły odrzucają przeglądanie i zapis poza `pair` i `room`.
+- iPhone i telewizor użytkownika: połączenie działa (potwierdzone przez użytkownika 30 grudnia). Dłuższe czytanie jeszcze bez oceny.
 - Naprawione po drodze: telewizor ustawiał miejsce przed wczytaniem kroju pisma i mylił się o kilka linii; polecenie wydane podczas utraty sieci przepadało.
 
 ### Próba (wcześniejszy krok)
+Strona próbna została usunięta z internetu 30 grudnia, po potwierdzeniu połączenia. Poniższe wyniki pochodzą z niej i z aplikacji 0.1.
+
 Cel: książka na Android TV, telefon jako pilot, wspólne miejsce. Najpierw osobna strona `tv/`, która sprawdza to, czego nie da się sprawdzić bez telewizora: płynność autoscrolla, czytelność z kanapy i przyciski pilota.
 
 - Chromecast odpada: Google nie obsługuje wysyłania z przeglądarek na iPhonie.
