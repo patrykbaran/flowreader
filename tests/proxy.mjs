@@ -9,13 +9,31 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { execFileSync } from 'node:child_process'
+import { firebase } from './firebase.mjs'
+
+// The television's page, built with a database address, has its own test host. The database answers under /__db on both
+// hosts, because browsers never accept a throwaway certificate for a real .app address.
+const TV = 'tv.flowreader.test', types = { html: 'text/html', js: 'text/javascript', css: 'text/css', woff2: 'font/woff2' }
+const base = firebase()
+function tv(req, res) {
+  const p = path.join('build/tv-test', path.normalize(new URL(req.url, 'https://x').pathname).replace(/\/$/, '/index.html'))
+  if (!fs.existsSync(p)) { res.statusCode = 404; res.end(); return }
+  res.setHeader('content-type', types[p.split('.').pop()] ?? 'application/octet-stream'); fs.createReadStream(p).pipe(res)
+}
 
 export async function startProxy({ target, port = 0 }) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'flowreader-tls-'))
   const key = path.join(dir, 'key.pem'), cert = path.join(dir, 'cert.pem')
   execFileSync('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '2', '-subj', '/CN=flowreader.test',
-    '-addext', 'subjectAltName=DNS:flowreader.test', '-keyout', key, '-out', cert], { stdio: 'ignore' })
+    '-addext', 'subjectAltName=DNS:flowreader.test,DNS:*.flowreader.test', '-keyout', key, '-out', cert], { stdio: 'ignore' })
   const tls = https.createServer({ key: fs.readFileSync(key), cert: fs.readFileSync(cert) }, (req, res) => {
+    if (req.url.startsWith('/__db/')) {
+      req.url = req.url.slice(5)
+      // For tests only: everything the database holds.
+      if (req.url === '/__dump') res.end(base.dump()); else base.handle(req, res)
+      return
+    }
+    if (req.headers.host === TV) { tv(req, res); return }
     const up = http.request({ host: 'localhost', port: target, path: req.url, method: req.method, headers: { ...req.headers, host: 'localhost' } }, (r) => {
       res.writeHead(r.statusCode, r.headers); r.pipe(res)
     })

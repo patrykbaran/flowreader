@@ -4,16 +4,18 @@ import { db } from '../core/db'
 import type { Annotation, AppSettings, Book, BookState, Mode, Position, Profile } from '../core/types'
 import { createProfile, limits, listProfiles } from '../data/profiles'
 import { ReaderController, type Snapshot } from '../reader/controller'
+import { tv } from '../data/tv'
 import { search, type Hit } from '../reader/search'
 import { useLive } from '../ui/hooks'
 import { confirm, Group, Icon, IconButton, prompt, Row, Segmented, Sheet, Slider, toast } from '../ui/kit'
 import { ProfileList } from './Profiles'
 import { AutoPane, ClassicPane, RsvpPane, TextPane, ThemePane, VoicePane, WakePane } from './SettingsEditor'
+import { TvRemote, useTv } from './Tv'
 import { VoiceSheet } from './Voice'
 
 const time = (min: number) => (min < 1 ? 'poniżej minuty' : min < 60 ? `${Math.round(min)} min` : `${Math.floor(min / 60)} godz. ${Math.round(min % 60)} min`)
 const pct = (f: number) => (f * 100).toLocaleString('pl', { maximumFractionDigits: f < 0.1 ? 1 : 0 }) + '%'
-type SheetName = 'toc' | 'look' | 'profiles' | null
+type SheetName = 'toc' | 'look' | 'profiles' | 'tv' | null
 const modeName = { classic: 'Klasyczny', auto: 'Autoscroll', rsvp: 'RSVP', voice: 'Lektor' }
 
 export function Reader({ id, app, onClose }: { id: string; app: AppSettings; onClose: () => void }) {
@@ -42,7 +44,9 @@ function Open({ book, profiles: initial, state, app, onClose }: { book: Book; pr
     setC(x)
     if (import.meta.env.DEV || location.hostname.endsWith('.test')) (window as unknown as { reader: unknown }).reader = x
     x.start().catch((e) => { console.error(e); toast('Nie udało się otworzyć książki'); onClose() })
-    return () => x.destroy()
+    // A newer place from the television. Before the book is ready the stored one is enough.
+    const off = tv.onPlace((p) => { if (p.bookId !== book.id || !x.get().ready || x.get().playing) return false; void x.go({ s: p.s, o: p.o }); return true })
+    return () => { off(); x.destroy() }
   }, [])
   return (
     <div className="reader" ref={root}>
@@ -56,6 +60,7 @@ function Open({ book, profiles: initial, state, app, onClose }: { book: Book; pr
 function Chrome({ c, app, onClose, note, setNote, ann, setAnn }: { c: ReaderController; app: AppSettings; onClose: () => void; note: { text: string; at: Position } | null; setNote: (n: null) => void; ann: Annotation | null; setAnn: (a: Annotation | null) => void }) {
   const s = useSyncExternalStore(c.subscribe, c.get)
   const [sheet, setSheet] = useState<SheetName>(null)
+  const { paired } = useTv()
   const profiles = useLive(listProfiles, ['profiles'])
   useEffect(() => { if (profiles?.length) c.setProfiles(profiles) }, [profiles, c])
   const st = s.settings, paged = s.mode === 'classic' && st.flow === 'paged'
@@ -85,7 +90,7 @@ function Chrome({ c, app, onClose, note, setNote, ann, setAnn }: { c: ReaderCont
       <Segmented<Mode> label="Tryb czytania" value={s.mode} options={Object.entries(modeName) as [Mode, string][]} onChange={(m) => void c.setMode(m)} />
       <div className="tools">
         <button className="prof" onClick={() => open('profiles')}><span>{s.profile.name}</span>{s.dirty && <small>zmieniony</small>}<Icon name="down" size={14} w={2.2} /></button>
-        <button className="icon-btn" aria-label="Wygląd i ustawienia" onClick={() => open('look')}><Icon name="aa" /></button>
+        <span>{paired && <IconButton icon="tv" label="Telewizor" onClick={() => open('tv')} />}<button className="icon-btn" aria-label="Wygląd i ustawienia" onClick={() => open('look')}><Icon name="aa" /></button></span>
       </div>
     </footer>
 
@@ -94,6 +99,7 @@ function Chrome({ c, app, onClose, note, setNote, ann, setAnn }: { c: ReaderCont
       <button onClick={() => { void navigator.clipboard?.writeText(s.selection!.text); getSelection()?.removeAllRanges(); toast('Skopiowano') }}>Kopiuj</button>
     </div>}
     {sheet === 'toc' && <Contents c={c} s={s} onClose={() => setSheet(null)} onNote={setAnn} />}
+    {sheet === 'tv' && <TvRemote c={c} onClose={() => setSheet(null)} />}
     {sheet === 'look' && <Look c={c} s={s} onClose={() => setSheet(null)} />}
     {sheet === 'profiles' && profiles && <Sheet title="Profil czytania" onClose={() => setSheet(null)} tall>
       {s.dirty && <Group title="Zmienione ustawienia" foot="Zmiany działają teraz tylko w tej książce.">

@@ -7,7 +7,7 @@ const words = (t: string) => t.split(/\s+/).filter(Boolean).length
 
 /** The built-in text in the shape the reader's engine expects, cut in three so that chapter seams are tried as well. */
 const size = Math.ceil(raw.text.length / 3)
-export const sections: StoredSection[] = [0, 1, 2].map((i) => {
+const sections: StoredSection[] = [0, 1, 2].map((i) => {
   const paras = raw.text.slice(i * size, (i + 1) * size), blocks: number[] = []
   let text = '', html = '', kinds = ''
   // Nothing between paragraphs: a line break there would count as the end of the previous one.
@@ -16,8 +16,8 @@ export const sections: StoredSection[] = [0, 1, 2].map((i) => {
   for (const p of paras) add(p, 'p')
   return { bookId: 'tv', i, html, text, blocks, kinds, skips: [] }
 })
-export const chars = sections.reduce((n, s) => n + s.text.length, 0)
-export const total = sections.reduce((n, s) => n + words(s.text), 0)
-const book = { id: 'tv', title: raw.title, language: raw.lang, sections: sections.map((s) => ({ chars: s.text.length, words: words(s.text), start: 0, startWords: 0 })), chars, words: total } as unknown as Book
-/** Stands in for the phone's database. */
-export const content = { book, live: new Set(), onLive() {}, section: async (i: number) => sections[i], acquire: async () => '', release() {} } as unknown as Content
+const chars = sections.reduce((n, s) => n + s.text.length, 0)
+const total = sections.reduce((n, s) => n + words(s.text), 0)
+const book = { id: 'tv', title: raw.title, toc: [], css: '', language: raw.lang, sections: sections.map((s) => ({ chars: s.text.length, words: words(s.text), start: 0, startWords: 0 })), chars, words: total } as unknown as Book
+/** Stands in for a book sent from the phone. */
+export const sample = { book, live: new Set(), onLive() {}, section: async (i: number) => sections[i], acquire: async () => '', release() {}, destroy() {} } as unknown as Content

@@ -4,11 +4,9 @@ body { font: 400 calc(var(--u) * 15)/1.4 system-ui, sans-serif; color: var(--fg)
 .wait { position: absolute; top: 40%; left: 10%; right: 10%; text-align: center; font: 24px/1.5 sans-serif; color: #cfc6b8 }
 #app { position: absolute; top: 0; right: 0; bottom: 0; left: 0 }
 
-/* The same rules the reader uses for book text, without what old browsers do not know. */
 .scroll { position: absolute; top: 0; right: 0; bottom: 0; left: 0; overflow: hidden auto; scrollbar-width: none; overflow-anchor: none } .scroll::-webkit-scrollbar { display: none }
 .scroll-body { will-change: transform; display: flow-root; padding-left: var(--side) !important; padding-right: var(--side) !important }
-.bk { display: flow-root; contain: layout style; font-family: var(--r-font); font-size: var(--r-size); line-height: var(--r-line); overflow-wrap: break-word; -webkit-user-select: none; user-select: none }
-.bk p { margin: var(--r-para) 0 0 } .bk h1 { margin: 0 0 1em; font-size: 1.6em; line-height: 1.22; font-weight: 600 }
+.bk { display: flow-root; contain: layout style; -webkit-user-select: none; user-select: none } .bk > :first-child { margin-top: 0 } .bk a { pointer-events: none }
 
 .rsvp { position: absolute; top: 0; right: 0; bottom: 0; left: 0; font-family: var(--r-font) }
 .rsvp-stage { position: absolute; left: 0; right: 0; top: 34%; height: calc(var(--w-size) * 2.1) } .rsvp-word { position: absolute; left: 38%; top: 50%; font-size: var(--w-size); line-height: 1; white-space: pre; transform: translateY(-50%) }
@@ -25,3 +23,4 @@ button:focus { outline: none; background: var(--fg); color: #000 }
 .hud { position: absolute; left: 50%; top: 6%; transform: translateX(-50%); padding: calc(var(--u) * 7) calc(var(--u) * 16); border-radius: calc(var(--u) * 20); background: var(--fg); color: #000; font-weight: 600; font-variant-numeric: tabular-nums; opacity: 0; transition: opacity .2s; pointer-events: none } .hud.on { opacity: 1 }
 .report { position: absolute; top: 0; right: 0; bottom: 0; left: 0; background: var(--bg); padding: 5% 8%; font-size: calc(var(--u) * 17) } .report[hidden] { display: none }
 .report h1 { font-size: calc(var(--u) * 26); margin: 0 0 calc(var(--u) * 14) } .report dl { margin: 0 0 calc(var(--u) * 14) } .report div { display: flex; padding: calc(var(--u) * 5) 0 } .report dt { width: 30%; flex: none; color: var(--fg2) } .report dd { margin: 0; overflow-wrap: anywhere } .report small { color: var(--fg2); font-size: calc(var(--u) * 12) }
+.lead { max-width: 30em; margin: 0 0 calc(var(--u) * 20); font-size: calc(var(--u) * 20); color: var(--fg2) } .code { margin: calc(var(--u) * 26) 0; font-size: calc(var(--u) * 84); line-height: 1; font-weight: 600; letter-spacing: .02em; font-variant-numeric: tabular-nums }

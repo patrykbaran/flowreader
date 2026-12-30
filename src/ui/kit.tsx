@@ -8,7 +8,7 @@ const paths = {
   plus: 'M12 5v14M5 12h14', minus: 'M5 12h14', search: 'M10.8 4.5a6.3 6.3 0 1 0 0 12.6 6.3 6.3 0 0 0 0-12.6zM15.4 15.4l4.6 4.6', close: 'M6 6l12 12M18 6L6 18', check: 'M5 12.5l4.5 4.5L19 7',
   back: 'M14.5 5L7.5 12l7 7', forward: 'M9.5 5l7 7-7 7', down: 'M6 9.5l6 6 6-6', more: 'M5.5 12h.01M12 12h.01M18.5 12h.01',
   list: 'M9 6.5h11M9 12h11M9 17.5h11M4.5 6.5h.01M4.5 12h.01M4.5 17.5h.01', bookmark: 'M7 4.5h10v15.2l-5-4-5 4z', heart: 'M12 19.5S4.5 15 4.5 9.6A4 4 0 0 1 12 7.7a4 4 0 0 1 7.5 1.9c0 5.4-7.5 9.9-7.5 9.9z',
-  play: 'M8 5.2v13.6L19 12z', pause: 'M8.2 5.5v13M15.8 5.5v13', undo: 'M8.5 4.5L4.5 8.5l4 4M4.5 8.5H14a5.5 5.5 0 0 1 0 11H9', para: 'M19.5 5.5h-15M19.5 12h-15M12 18.5H4.5', note: 'M5 5h14v10.5L15 19.5H5zM15 19.5v-4h4', grip: 'M5 9.5h14M5 14.5h14',
+  play: 'M8 5.2v13.6L19 12z', pause: 'M8.2 5.5v13M15.8 5.5v13', undo: 'M8.5 4.5L4.5 8.5l4 4M4.5 8.5H14a5.5 5.5 0 0 1 0 11H9', para: 'M19.5 5.5h-15M19.5 12h-15M12 18.5H4.5', note: 'M5 5h14v10.5L15 19.5H5zM15 19.5v-4h4', grip: 'M5 9.5h14M5 14.5h14', tv: 'M4 5.5h16v11H4zM9 19.5h6',
 }
 export type IconName = keyof typeof paths | 'aa'
 export function Icon({ name, size = 24, fill, w = 1.7 }: { name: IconName; size?: number; fill?: boolean; w?: number }) {

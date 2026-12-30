@@ -4,25 +4,9 @@
 .host { position: absolute; inset: 0; transition: opacity .18s } .host.swap { opacity: 0; transition: none }
 .dim { position: absolute; inset: 0; background: #000; opacity: var(--r-dim, 0); pointer-events: none }
 
-/* Book text. Publisher rules arrive scoped to `.bk`; custom properties carry its paragraph rhythm. */
-.bk { font-family: var(--r-font); font-size: var(--r-size); font-weight: var(--r-weight); line-height: var(--r-line); letter-spacing: var(--r-letter); word-spacing: var(--r-word); text-align: var(--r-align); hyphens: var(--r-hyphens); -webkit-hyphens: var(--r-hyphens); hyphenate-limit-chars: 5 2 2; overflow-wrap: break-word; font-kerning: normal; orphans: 2; widows: 2; -webkit-user-select: text; user-select: text; hanging-punctuation: none; font-synthesis: weight style }
-:where(.bk) p { --mt: 0px; --mb: 0px; --ti: 1.4em }
-:where(.bk :is(h1, h2, h3, h4, h5, h6, hr, header, figure)) + p, :where(.bk) p:first-child { --ti: 0px }
-.bk p { margin-top: max(var(--mt), var(--r-para)) !important; margin-bottom: var(--mb); text-indent: calc(var(--ti) * var(--r-indent, 1)) }
-:where(.bk) :is(h1, h2, h3, h4, h5, h6) { line-height: 1.22; text-align: start; font-weight: 600; margin: 1.8em 0 1em; break-after: avoid; break-inside: avoid; hyphens: manual; -webkit-hyphens: manual; text-wrap: balance }
-:where(.bk) h1 { font-size: 1.6em } :where(.bk) h2 { font-size: 1.4em } :where(.bk) h3 { font-size: 1.18em } :where(.bk) :is(h4, h5, h6) { font-size: 1em }
-:where(.bk) blockquote { margin: 1em 1.4em } :where(.bk) :is(ul, ol) { padding-left: 1.5em; margin: .8em 0 } :where(.bk) :is(figure) { margin: 1.2em 0; text-align: center } :where(.bk) figcaption { font-size: .85em; opacity: .7 }
-:where(.bk) hr { border: 0; height: 0; margin: 1.6em auto; border-top: 1px solid; width: 28%; opacity: .3 } :where(.bk) pre { white-space: pre-wrap; font-size: .82em; font-family: ui-monospace, Menlo, monospace } :where(.bk) :is(code, kbd, samp, tt) { font-family: ui-monospace, Menlo, monospace; font-size: .88em }
-.bk img { max-width: 100%; max-height: var(--page-h, 90vh); height: auto; object-fit: contain; break-inside: avoid; -webkit-user-select: none; user-select: none } :where(.bk) :is(div, p, figure) > img:only-child { display: block; margin-inline: auto }
-.bk p:has(> img:only-child) { --ti: 0px }
-.bk table { max-width: 100%; font-size: .9em; hyphens: manual } .bk :is(sup, sub) { font-size: .7em; line-height: 0 }
-.bk a { color: inherit; text-decoration: none } .bk a:is([data-goto], [data-ext]) { cursor: pointer } .bk a[data-ext] { text-decoration: underline; text-decoration-thickness: .5px; text-underline-offset: .18em } .bk a:has(sup), .bk sup a { opacity: .6 }
-.bk *, .bk { border-color: color-mix(in srgb, currentColor 30%, transparent) }
 ::highlight(fr-hit) { background-color: rgb(255 170 0 / .5) }
 ::highlight(fr-say) { background-color: rgb(140 140 150 / .24) }
 ::highlight(fr-now) { background-color: rgb(140 140 150 / .32) }
-
-.bk .first { break-before: auto !important }
 
 /* Paged */
 .paged { position: absolute; inset: 0; overflow: auto hidden; scroll-snap-type: x mandatory; overscroll-behavior: contain; scrollbar-width: none; touch-action: pan-x; overflow-anchor: none } .paged::-webkit-scrollbar, .scroll::-webkit-scrollbar { display: none }
@@ -57,4 +41,5 @@
 .sel-bar { position: absolute; left: 50%; bottom: calc(max(var(--sb), 14px) + 10px); transform: translateX(-50%); display: flex; border-radius: 16px; background: var(--fg); color: var(--bg); overflow: hidden; animation: fade .18s } .sel-bar button { padding: 0 20px; min-height: 48px; font-weight: 550 } .sel-bar button + button { border-left: .5px solid color-mix(in srgb, var(--bg) 25%, transparent) }
 .cur .row { font-weight: 650 } .hit b { background: rgb(255 170 0 / .35); font-weight: 600; border-radius: 2px } .hit, .quote { font-family: ui-serif, Georgia, serif; font-size: 16px; line-height: 1.4; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3 } .quote.full { margin: 0 0 16px; padding: 0 4px; -webkit-line-clamp: 8 }
 .note { width: 100%; border: 0; border-radius: 14px; padding: 14px; background: var(--card); outline: none; resize: none } .fnote { font: 400 18px/1.55 ui-serif, Georgia, serif; padding: 0 4px 10px; user-select: text; -webkit-user-select: text; white-space: pre-line }
+.remote .sheet-b { display: grid; gap: 20px; justify-items: center } .remote .sheet-b > .seg, .remote .group { width: 100%; margin: 0 } .remote-s { text-align: center; color: var(--fg2); font-variant-numeric: tabular-nums; min-height: 1.4em } .remote button:disabled { opacity: .35 } .remote [aria-label^=Pauza] svg { margin-left: 0 } .tools > span { display: flex }
 @media (orientation: landscape) and (max-height: 500px) { .bar-bottom { grid-template-columns: 1fr 1fr; gap: 8px 24px } .transport { grid-row: 1 / 3 } .transport p, .steps span { display: none } .rsvp-stage { top: 14% } .ctx { display: none } }

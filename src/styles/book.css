@@ -1,0 +1,17 @@
+/* Book text. Publisher rules arrive scoped to `.bk`; custom properties carry its paragraph rhythm.
+   Shared by the phone and the television. */
+.bk { font-family: var(--r-font); font-size: var(--r-size); font-weight: var(--r-weight); line-height: var(--r-line); letter-spacing: var(--r-letter); word-spacing: var(--r-word); text-align: var(--r-align); hyphens: var(--r-hyphens); -webkit-hyphens: var(--r-hyphens); hyphenate-limit-chars: 5 2 2; overflow-wrap: break-word; font-kerning: normal; orphans: 2; widows: 2; -webkit-user-select: text; user-select: text; hanging-punctuation: none; font-synthesis: weight style }
+:where(.bk) p { --mt: 0px; --mb: 0px; --ti: 1.4em }
+:where(.bk :is(h1, h2, h3, h4, h5, h6, hr, header, figure)) + p, :where(.bk) p:first-child { --ti: 0px }
+.bk p { margin-top: max(var(--mt), var(--r-para)) !important; margin-bottom: var(--mb); text-indent: calc(var(--ti) * var(--r-indent, 1)) }
+:where(.bk) :is(h1, h2, h3, h4, h5, h6) { line-height: 1.22; text-align: start; font-weight: 600; margin: 1.8em 0 1em; break-after: avoid; break-inside: avoid; hyphens: manual; -webkit-hyphens: manual; text-wrap: balance }
+:where(.bk) h1 { font-size: 1.6em } :where(.bk) h2 { font-size: 1.4em } :where(.bk) h3 { font-size: 1.18em } :where(.bk) :is(h4, h5, h6) { font-size: 1em }
+:where(.bk) blockquote { margin: 1em 1.4em } :where(.bk) :is(ul, ol) { padding-left: 1.5em; margin: .8em 0 } :where(.bk) :is(figure) { margin: 1.2em 0; text-align: center } :where(.bk) figcaption { font-size: .85em; opacity: .7 }
+:where(.bk) hr { border: 0; height: 0; margin: 1.6em auto; border-top: 1px solid; width: 28%; opacity: .3 } :where(.bk) pre { white-space: pre-wrap; font-size: .82em; font-family: ui-monospace, Menlo, monospace } :where(.bk) :is(code, kbd, samp, tt) { font-family: ui-monospace, Menlo, monospace; font-size: .88em }
+.bk img { max-width: 100%; max-height: var(--page-h, 90vh); height: auto; object-fit: contain; break-inside: avoid; -webkit-user-select: none; user-select: none } :where(.bk) :is(div, p, figure) > img:only-child { display: block; margin-inline: auto }
+.bk p:has(> img:only-child) { --ti: 0px }
+.bk table { max-width: 100%; font-size: .9em; hyphens: manual } .bk :is(sup, sub) { font-size: .7em; line-height: 0 }
+.bk a { color: inherit; text-decoration: none } .bk a:is([data-goto], [data-ext]) { cursor: pointer } .bk a[data-ext] { text-decoration: underline; text-decoration-thickness: .5px; text-underline-offset: .18em } .bk a:has(sup), .bk sup a { opacity: .6 }
+.bk *, .bk { border-color: color-mix(in srgb, currentColor 30%, transparent) }
+
+.bk .first { break-before: auto !important }

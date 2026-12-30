@@ -1,6 +1,7 @@
 import { createRoot } from 'react-dom/client'
 import './styles/fonts.css'
 import './styles/app.css'
+import './styles/book.css'
 import './styles/reader.css'
 import { App, applyAppearance } from './App'
 import { db, getApp } from './core/db'
@@ -8,6 +9,7 @@ import { flushPositions, recoverJournal } from './core/position'
 import { seedProfiles } from './data/profiles'
 import { registerServiceWorker } from './data/pwa'
 import { recoverSession } from './data/sessions'
+import { tv } from './data/tv'
 
 const root = document.getElementById('root')!
 async function boot() {
@@ -18,6 +20,7 @@ async function boot() {
   await recoverJournal((await d.getAllKeys('books')) as string[])
   createRoot(root).render(<App initial={app} />)
   void recoverSession()
+  tv.start()
 }
 boot().catch((e) => {
   console.error(e)

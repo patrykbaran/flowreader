@@ -48,3 +48,18 @@ test('tv: fills a Full HD page the same way and crosses a chapter without a jump
   const jumps = await page.evaluate(async () => { let last = 0, worst = 0; const p = [...document.querySelectorAll('.bk')].pop()!; for (let i = 0; i < 240; i++) { await new Promise(requestAnimationFrame); const y = p.getBoundingClientRect().top; if (i > 5) worst = Math.max(worst, Math.abs(y - last)); last = y } return worst })
   expect(jumps).toBeLessThan(12)
 })
+
+test('tv: keys handed over by the Android app work without the browser pressing buttons itself', async ({ page }) => {
+  await page.addInitScript(() => { const w = window as unknown as Record<string, unknown>, log: boolean[] = []; w.awakeLog = log; w.FlowTV = { awake: (on: boolean) => log.push(on) } })
+  await open(page)
+  // True means that the page left the key alone, which for Back closes the app.
+  const key = (k: string, repeat = false) => page.evaluate(([k, repeat]) => window.dispatchEvent(new KeyboardEvent('keydown', { key: k as string, repeat: repeat as boolean, cancelable: true })), [k, repeat] as const)
+  const y = await top(page, 'W Wielki Piątek')
+  await key('Enter'); await key('Enter', true); await page.waitForTimeout(1500); expect(await top(page, 'W Wielki Piątek')).toBeLessThan(y - 5)
+  expect(await key('GoBack')).toBe(false); await expect(page.locator('.bar')).toHaveClass(/on/)
+  for (let i = 0; i < 6; i++) await key('ArrowRight')
+  await key('Enter'); await expect(page.locator('.report')).toBeVisible(); expect(await key('GoBack')).toBe(false); await expect(page.locator('.report')).toBeHidden()
+  await key('Enter'); await expect(page.locator('.report')).toBeVisible(); await key('Enter'); await expect(page.locator('.report')).toBeHidden()
+  await key('MediaPlayPause'); await expect(page.locator('.bar')).not.toHaveClass(/on/); await key('MediaPlayPause'); await expect(page.locator('.bar')).toHaveClass(/on/)
+  expect(await key('GoBack')).toBe(true); expect(await page.evaluate(() => (window as unknown as { awakeLog: boolean[] }).awakeLog.filter((v, i, a) => v !== a[i - 1]))).toEqual([true, false, true, false])
+})

@@ -90,6 +90,7 @@ i { font-style: normal }
 .srow { padding: 11px 14px 12px } .srow > div:first-child:not(.seg) { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 6px }
 .prow { display: flex; align-items: center } .prow > .row { flex: 1; min-width: 0 }
 .sort { display: flex } .sort button { width: 44px; height: 44px; display: grid; place-items: center } .sort button:first-child svg { transform: rotate(180deg) }
+.two { display: flex; gap: 8px; margin: -3px 0 } .two button { width: 44px; height: 36px; border-radius: 18px; display: grid; place-items: center; background: var(--fill) } .two button:active { opacity: .5 } .code { font-variant-numeric: tabular-nums }
 .link { color: var(--fg); font-weight: 550; padding: 10px 14px; min-height: 44px; text-decoration: underline; text-decoration-color: var(--fg3); text-underline-offset: 4px; text-decoration-thickness: 1px; cursor: pointer }
 .links { display: flex; justify-content: space-between; margin: -12px 0 14px }
 .desc { white-space: pre-line; padding: 14px; font-size: 15px; line-height: 1.45; user-select: text; -webkit-user-select: text }

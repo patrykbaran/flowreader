@@ -1,5 +1,12 @@
 # Zmiany
 
+## 1.3.0 (2026-12-30)
+- Telewizor: *Ustawienia → Telewizor* łączy telefon z FlowReaderem na Android TV kodem z ekranu. Potrzebna jest własna, darmowa baza Firebase.
+- Znak telewizora w dolnym pasku czytnika wysyła książkę i zamienia telefon w pilota: czytanie i pauza, akapit lub zdanie wstecz i dalej, Autoscroll i RSVP, tempo, wielkość tekstu.
+- Miejsce w książce jest wspólne w obie strony, także gdy jedno z urządzeń było wyłączone. Czas czytania na telewizorze liczy się do statystyk.
+- Wszystko, co przechodzi przez bazę, jest zaszyfrowane w telefonie lub telewizorze.
+- Aplikacja na telewizor 0.2 (`tv/android/`): pełny ekran, własny kafelek, obsługa pilota, pięć ostatnich książek bez telefonu.
+
 ## Strona próbna na telewizor (2026-12-30)
 - `tv/`: osobna strona pod adresem `/flowreader/tv/`. Wbudowany fragment „Lalki”, autoscroll i RSVP, sterowanie pilotem, pomiar płynności. Nie łączy się z siecią i nie zmienia aplikacji w telefonie.
 

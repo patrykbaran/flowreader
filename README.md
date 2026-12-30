@@ -51,6 +51,24 @@ Czyta po polsku i angielsku głosem Google Chirp 3 HD. Potrzebuje internetu i w�
 
 Google daje za darmo milion znaków miesięcznie, potem liczy 30 USD za milion. Aplikacja liczy znaki i zatrzymuje Lektora na 900 tys., czyli po ok. 14 godzinach nowego tekstu. Licznik obejmuje tylko to urządzenie i tę aplikację. Usłyszane fragmenty zostają w telefonie i ponownie nic nie kosztują, także offline.
 
+## Telewizor
+FlowReader na Android TV pokazuje książkę z telefonu, a telefon jest pilotem. Miejsce w książce jest wspólne. Oba urządzenia spotykają się w bazie Firebase na Twoim koncie Google. Trafiają tam tylko zaszyfrowane dane, a klucz mają telefon i telewizor.
+
+1. Wejdź na [console.firebase.google.com](https://console.firebase.google.com) i utwórz projekt. Google Analytics nie jest potrzebne.
+2. Otwórz *Databases & Storage → Realtime Database* i wybierz *Create database*. Lokalizacja: Belgia (`europe-west1`), tryb: *locked mode*.
+3. W zakładce *Rules* wklej poniższe reguły i wybierz *Publish*.
+4. Skopiuj adres z zakładki *Data*, na przykład `https://nazwa-default-rtdb.europe-west1.firebasedatabase.app`.
+5. Zapisz go w pliku `tv/android/database.txt`, uruchom `tv/android/build.sh` i wgraj aplikację: `adb install -r build/flowreader-tv.apk`.
+6. W telefonie otwórz *Ustawienia → Telewizor*, wklej ten sam adres i wpisz kod z ekranu telewizora.
+
+```json
+{ "rules": { ".read": false, ".write": false,
+  "pair": { "$id": { ".read": "$id.length == 64", ".write": "$id.length == 64" } },
+  "room": { "$id": { ".read": "$id.length == 64", ".write": "$id.length == 64" } } } }
+```
+
+Książkę wysyła znak telewizora w dolnym pasku czytnika, obok Aa. Telewizor pamięta pięć ostatnich i czyta je także bez telefonu.
+
 ## Testy
 ```bash
 npm test

@@ -1,6 +1,6 @@
 # Stan projektu
 
-Aktualizacja: 29 grudnia 2026. Opublikowana jest wersja 1.2.2: Lektor jest, tłumacz z 1.2.0 i 1.2.1 został wycofany: https://patrykbaran.github.io/flowreader/.
+Aktualizacja: 30 grudnia 2026. Opublikowana jest wersja 1.3.0 z połączeniem z telewizorem: https://patrykbaran.github.io/flowreader/.
 
 ## Gotowe
 Biblioteka, import EPUB i TXT, cztery tryby (klasyczny, autoscroll, RSVP, Lektor), wspólna pozycja, profile, wyszukiwanie, zakładki, zaznaczenia, notatki, przypisy, statystyki i cele, kopia zapasowa, tryb offline, aktualizacje.
@@ -23,9 +23,9 @@ Biblioteka, import EPUB i TXT, cztery tryby (klasyczny, autoscroll, RSVP, Lektor
 Komputer testowy to Mac z procesorem Intel i9. Czasy na telefonie będą inne.
 
 ## Testy
-- Jednostkowe: 53 z 53 (29 grudnia, wersja 1.2.2).
-- WebKit na macOS: 32 z 32 (29 grudnia, wersja 1.2.2), w tym pięć prawdziwych książek, praca offline przy wyłączonym serwerze, nagłe zamknięcie, złośliwy EPUB, bomba ZIP, DRM i odtworzenie kopii.
-- WebKit iOS w symulatorze iPhone'a 17 Pro: wszystkie sprawdzenia skryptu. Ręcznie: biblioteka, przesunięcie strony, paski, profile, arkusz wyglądu.
+- Jednostkowe: 55 z 55 (30 grudnia, wersja 1.3.0).
+- WebKit na macOS: 40 z 40 (30 grudnia, wersja 1.3.0), w tym pięć prawdziwych książek, praca offline przy wyłączonym serwerze, nagłe zamknięcie, złośliwy EPUB, bomba ZIP, DRM i odtworzenie kopii.
+- WebKit iOS w symulatorze iPhone'a 17 Pro: 23 z 23 sprawdzeń skryptu (30 grudnia, wersja 1.3.0). Ręcznie: biblioteka, przesunięcie strony, paski, profile, arkusz wyglądu.
 
 - Opublikowana wersja w WebKicie na macOS: import, otwarcie książki bez sieci, brak obcych połączeń (`tests/live.mjs`).
 - Opublikowana wersja w Safari na iOS (symulator): instalacja na ekranie głównym, ikona, pełny ekran, import EPUB z aplikacji Pliki, przesuwanie stron, powrót na tę samą stronę po zabiciu procesu.
@@ -36,13 +36,21 @@ Komputer testowy to Mac z procesorem Intel i9. Czasy na telefonie będą inne.
 
 - Myślniki u Lektora na pięciu prawdziwych książkach: po poprawce zostają tylko łączniki, zakresy i numery (w „Lalce” zmienia się 3620 z 5531 akapitów). Niesprawdzone z prawdziwym głosem Google.
 
-## Telewizor (próba)
+## Telewizor
+**Połączenie z telefonem (1.3.0, aplikacja na telewizor 0.2).** Sprawdzone w WebKicie na dwóch osobnych przeglądarkach z atrapą bazy Firebase (`tests/firebase.mjs`), 4 testy: parowanie i zły kod, książka z ilustracją, pilot, to samo miejsce w obie strony po zamknięciu obu urządzeń, polecenie wydane w chwili zerwania połączenia, rozłączenie z obu stron, brak czytelnego tekstu w bazie.
+
+- **Niesprawdzone:** prawdziwa baza Firebase, prawdziwy telefon i połączona aplikacja na telewizorze. Potrzebny jest adres bazy użytkownika.
+- Naprawione po drodze: telewizor ustawiał miejsce przed wczytaniem kroju pisma i mylił się o kilka linii; polecenie wydane podczas utraty sieci przepadało.
+
+### Próba (wcześniejszy krok)
 Cel: książka na Android TV, telefon jako pilot, wspólne miejsce. Najpierw osobna strona `tv/`, która sprawdza to, czego nie da się sprawdzić bez telewizora: płynność autoscrolla, czytelność z kanapy i przyciski pilota.
 
 - Chromecast odpada: Google nie obsługuje wysyłania z przeglądarek na iPhonie.
-- Łączenie z telefonem jest dopiero w planie: Firebase na koncie użytkownika, treść zaszyfrowana w telefonie, parowanie kodem z ekranu.
-- Sprawdzone: 3 testy w WebKicie (960 × 540 i 1920 × 1080) oraz ręcznie w Chrome 156 na Macu. **Niesprawdzone: prawdziwy telewizor.**
-- Po decyzji strona próbna znika z repozytorium, tak jak wcześniej próba lektora.
+- Sprawdzone: 4 testy w WebKicie (960 × 540 i 1920 × 1080) oraz ręcznie w Chrome 156 na Macu.
+- Aplikacja na Android TV (od wersji 7.0): `tv/android/build.sh` tworzy `build/flowreader-tv.apk`. Potrzebne są Java 17 i narzędzia Androida (platforma 34, build-tools 35.0.1), bez Gradle. Podpis to zwykły klucz deweloperski z tego komputera, więc po budowaniu na innym trzeba najpierw odinstalować starą wersję.
+- Sprawdzone w APK 0.1: podpis, brak uprawnień, zawartość zgodna z `dist/tv`, obsługa przycisków w teście WebKit. Wersja 0.2 ma uprawnienie do internetu, tylko dla bazy Firebase.
+- Sprawdzone na telewizorze (Android 11, 1920 × 1080, gęstość 2, WebView 159), wgrane przez adb: start 1,5 s; OK, strzałki, „Wstecz” i odtwarzanie/pauza; autoscroll, RSVP i „Wynik”; ekran nie gaśnie podczas ruchu. Autoscroll: 1501 klatek w 25 s (60/s), zero pominiętych odświeżeń. Android oznacza 57% klatek jako spóźnione, bo ich przygotowanie trwa 17–22 ms, ale wyświetla je co odświeżenie.
+- Niezmierzone: równość ruchu widziana okiem. Nagrywanie ekranu na tym telewizorze daje tylko 11 klatek/s.
 
 ## Tłumacz (wycofany)
 Działał w testach z podstawionym Google (polski nad cienką linią, oryginał pod nią), ale na koncie użytkownika Cloud Translation odmawiało: 403 `ACCESS_DENIED`, mimo że Lektor działał z tym samym kluczem. Przyczyna nieznana. Użytkownik zdecydował o cofnięciu. Kod jest w historii, w commicie `d673d0a`.

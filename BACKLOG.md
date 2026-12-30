@@ -17,8 +17,13 @@
 - Skróty klawiatury na iPadzie.
 - Lektor: własny limit znaków, także płatny, jeśli 900 tys. miesięcznie okaże się za mało. Minutnik snu.
 
+## Telewizor
+- Lektor na telewizorze; dziś mówi tylko telefon.
+- Wybór książki i spis treści na samym telewizorze.
+- Motywy; dziś jest jeden, ciemny i ciepły.
+
 ## Na przyszłość, celowo niezaczęte
 - Streszczenia AI, słownik, trening szybkości.
 - Tłumacz: gotowy kod w commicie `d673d0a`, wycofany przez odmowę Google (403). Sprawdzona alternatywa to Microsoft Translator: działa prosto z przeglądarki, 2 mln znaków miesięcznie za darmo, wymaga konta Azure z kartą.
 - Punkt zaczepienia jest wspólny: tekst sekcji i pozycja `{s, o}`. Żadna z tych funkcji nie wymaga zmiany modelu danych.
-- Synchronizacja między urządzeniami wymagałaby zewnętrznego miejsca na pliki; dziś zastępuje ją kopia zapasowa.
+- Synchronizacja całej biblioteki między telefonami; dziś zastępuje ją kopia zapasowa. Telewizor ma już własne połączenie.

@@ -68,6 +68,16 @@ Głos powstający w telefonie odpadł: iPhone mocno się grzał, tracił 15% bat
 - `voice.ts` skleja zdania w dłuższe pliki WAV i odtwarza je jednym elementem `<audio>`, dlatego dźwięk nie milknie przy zablokowanym ekranie. Zapas to 5 minut, a na pauzie nic nie jest pobierane.
 - Licznik zatrzymuje nowe zapytania na 900 tys. znaków w miesiącu, przed końcem darmowego miliona.
 
+## Decyzja 6: telewizor
+- Strona `tv/` używa tego samego silnika, bazy (`core/db.ts`), `Content` i stylu książki (`styles/book.css`) co telefon. Miejsce to nadal `{s, o}`, więc zgadza się co do znaku.
+- `data/link.ts` to jedyna warstwa sieci: Firebase Realtime Database przez zwykłe HTTPS i `EventSource`, bez SDK. `data/tv.ts` to strona telefonu, `tv/linked.ts` telewizora.
+- **Parowanie.** Ośmiocyfrowy kod (ważny 10 minut) przez PBKDF2 wskazuje miejsce spotkania i potwierdza wymianę kluczy ECDH. Trwały sekret nigdy nie przechodzi przez bazę. Wynikają z niego adres pokoju i klucz AES-GCM. Każda wartość jest związana ze swoją ścieżką.
+- **Książka** idzie w częściach: sekcje HTML znormalizowane przy imporcie i ilustracje (do 4 MB jedna, 24 MB razem). Telewizor zapisuje je u siebie i kasuje z bazy. Własne kroje pisma książki zostają w telefonie.
+- **Miejsce:** wygrywa nowsze według zegara serwera. Telefon przy starcie i powrocie najpierw pyta, potem dopiero wysyła swoje.
+- **Polecenia** mają rosnący numer, a stan telewizora potwierdza ostatni wykonany. Po zerwaniu połączenia telewizor wykona ostatnie polecenie, jeśli ma mniej niż 10 sekund.
+- Czas czytania na telewizorze wraca do statystyk w telefonie.
+- Reguły bazy nie pozwalają jej przeglądać: trzeba znać 64-znakowy adres pokoju. Kto zna adres bazy, może w niej zapisać śmieci, ale nie odczyta książki ani nie wyda polecenia. Dlatego adresu nie ma w repozytorium.
+
 ## Strony
 Kolumny CSS w natywnym przewijaniu z `scroll-snap`, dzięki czemu przesunięciem steruje system. Sąsiednie rozdziały są ułożone z wyprzedzeniem. iOS ignoruje `columns: 1` bez podanej szerokości, dlatego szerokość jest zawsze jawna.
 
